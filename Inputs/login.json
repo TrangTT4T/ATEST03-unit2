@@ -1,0 +1,9 @@
+{
+  "rejected": [
+    {"id": "unknown-user", "account": "unknown-user", "error": "login.no_match"},
+    {"id": "wrong-password", "account": "wrong-password", "error": "login.no_match"},
+    {"id": "locked-out-user", "account": "locked-out-user", "error": "login.locked_out"},
+    {"id": "missing-username", "account": "missing-username", "error": "login.username_required"},
+    {"id": "missing-password", "account": "missing-password", "error": "login.password_required"}
+  ]
+}

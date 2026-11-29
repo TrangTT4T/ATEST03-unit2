@@ -18,31 +18,39 @@ Nội dung: Day 5 – Kiến trúc · Day 6 – Tracing, đăng nhập, song son
 
 ```text
 ATEST03-unit2/
-├── pytest.ini                   # base_url, tracing, báo cáo, marker (--strict-markers)
+├── conftest.py                  # gốc: --env, --account, env_config, base_url, browser_factory; nạp các module fixture
+├── pytest.ini                   # tracing, báo cáo, marker (--strict-markers); testpaths = TestSuites
 ├── requirements.txt
-├── .env.example                 # SWAG_USERNAME, SWAG_LOCKED_OUT_USERNAME, SWAG_PASSWORD; chép thành .env (git bỏ qua)
-├── dataset/                     # dữ liệu test, mỗi khu vực một file JSON (Helper.read_test_data("<khu vực>"))
-│   ├── products.json            #   6 sản phẩm: id, giá, mô tả
-│   ├── login.json               #   các lần đăng nhập bị từ chối và thông báo lỗi
-│   ├── catalog.json             #   4 cách sắp xếp
-│   ├── cart.json                #   các ca thêm / xoá
-│   └── checkout.json            #   tổng tiền ở trang overview (item total, thuế, total), trường bắt buộc và lỗi
-├── pages/                       # Page Object: mỗi file một class, locator XPath ở cuối class
-│   ├── base_page.py             #   BasePage: find_element(s), click/type/select, chờ, header, menu bên
-│   ├── login_page.py  inventory_page.py  product_page.py  cart_page.py
-│   └── checkout_information_page.py  checkout_overview_page.py  checkout_complete_page.py
-├── tests/
-│   ├── conftest.py              # fixture: products, accounts, shop, logged_in_shop, fill_cart, phiên đã lưu, step
-│   ├── test_login.py  test_catalog.py  test_cart.py  test_checkout.py   # mỗi khu vực một file
-│   ├── test_auth_state.py       # phiên đăng nhập đã lưu + kiểm tra cô lập
-│   ├── test_visual.py           # so ảnh chụp với standard user (phát hiện V1)
-│   └── test_mobile.py           # context giả lập iPhone 13: bố cục và đặt hàng
-├── helper_utility/helpers.py    # class Helper: by_locator(), read_test_data(), money_to_float(), dữ liệu Faker
-├── helper_utility/pdf_receipt.py  # class PdfReceipt: đọc PDF đơn hàng thành từng trường (pypdf)
-├── helper_utility/visual_comparison.py  # class VisualComparison: so hai ảnh chụp từng pixel (Pillow)
-├── tools/flaky_report.py       # chạy bộ test N lần: test ổn định / luôn fail / chập chờn (Day 8)
-├── allure/categories.json      # phân loại lỗi trong Allure (Day 8 phân tích lỗi)
-└── helper_utility/steps.py      # fixture `step`: bước đánh số -> bước Allure + nhóm trong trace
+├── .env.example                 # tên biến tài khoản demo; chép thành .env (git bỏ qua)
+├── config/ENV_CONFIG.json       # môi trường: base URL, viewport, locale, timeout (--env)
+├── Inputs/                      # dữ liệu test, mỗi khu vực một file JSON: TestData.read("<khu vực>")
+│   ├── products.json  login.json  catalog.json  cart.json  checkout.json
+│   └── messages.json            #   mọi thông báo lỗi/xác nhận của shop, theo key (ErrorMsgValidator)
+├── Pages/                       # Page Object theo khu vực, mỗi file một class, locator XPath ở cuối class
+│   ├── Login/  Inventory/  Cart/  Checkout/
+│   └── CommonPages/             #   header.py (tiêu đề, badge giỏ), side_menu.py (đăng xuất, reset)
+├── playwright_wrapper/          # lõi của framework
+│   ├── base_page.py             #   BasePage: tìm/click/gõ/chọn/tải file/chụp màn hình, chờ, @retry khi mở trang
+│   ├── element_finder.py        #   ElementFinder: locator string -> selector Playwright
+│   ├── env_config.py            #   EnvConfig: một môi trường trong config/ENV_CONFIG.json
+│   └── browser_factory.py       #   BrowserFactory: context phụ (tài khoản khác, điện thoại) theo cấu hình môi trường
+├── utilities/
+│   ├── pytest_fixture/          #   data_fixtures.py, login_fixtures.py, page_fixtures.py
+│   ├── Reporting/               #   report_hooks.py (phân loại, môi trường, bằng chứng trong Allure), steps.py
+│   ├── Assertions/              #   SoftAssert: kiểm tra nhiều điều, fail một lần liệt kê đủ
+│   ├── Validations/             #   ErrorMsgValidator: thông báo theo key từ Inputs/messages.json
+│   ├── LoginStrategy/           #   LoginStrategy: đăng nhập qua form, lưu phiên, dùng lại cookie
+│   ├── Setting/                 #   CredentialsManager: tài khoản demo từ .env
+│   ├── TestDataUtil/            #   TestData: Inputs/*.json + dữ liệu Faker
+│   ├── Decorators/  Exceptions/  enum/  converters/   # @retry, lỗi của framework, Account/SortOption, MoneyConverter
+│   ├── DocumentUtil/            #   PdfReceipt: đọc PDF đơn hàng thành từng trường (pypdf)
+│   └── Visual/                  #   VisualComparison: so hai ảnh chụp từng pixel (Pillow)
+├── TestSuites/
+│   ├── test_setup.py            # BaseTest / LoggedInTest: self.shop, self.step, self.products, self.soft, self.messages
+│   ├── Login/  Catalog/  Cart/  Checkout/  Visual/  Mobile/      # mỗi khu vực một thư mục, test viết dạng class
+├── AutoClassification/          # auto_classify.py + rules.json: phân loại lỗi của một lần chạy, CSV + tóm tắt (Day 8)
+├── tools/flaky_report.py        # chạy bộ test N lần: test ổn định / luôn fail / chập chờn (Day 8)
+└── allure/categories.json       # phân loại lỗi trong Allure
 ```
 
 ### Yêu cầu và rủi ro
@@ -68,16 +76,58 @@ Unit 2 giữ cách làm của Unit 1 (yêu cầu, rủi ro, file dữ liệu, pa
 
 | Unit 1 (behave + Selenium) | Unit 2 (pytest + Playwright) | Trạng thái |
 | --- | --- | --- |
-| Các scenario `*.feature` | Mỗi scenario là một test pytest trong `tests/test_<khu_vực>.py`; bảng Examples thành `@pytest.mark.parametrize` trên file dữ liệu | Viết lại thành test thuần |
+| Các scenario `*.feature` | Mỗi scenario là một test pytest trong `TestSuites/<Khu vực>/test_<khu_vực>.py`; bảng Examples thành `@pytest.mark.parametrize` trên file dữ liệu | Viết lại thành test thuần |
 | Tag yêu cầu `@add_to_cart` … | Marker `@pytest.mark.add_to_cart` …, khai báo trong `pytest.ini` | Kế thừa |
-| `dataset/*.json` | Mỗi khu vực một file JSON, đọc bằng `Helper.read_test_data("<khu vực>")` | Kế thừa |
-| Tag `@critical`, `@smoke`, `@negative` | Marker cùng tên: `pytest -m smoke`; khu vực là file: `pytest tests/test_cart.py` | Kế thừa |
-| Page Object, locator XPath ở cuối class, `Helper.by_locator` | Cùng bố cục; `Locator` của Playwright thay `WebElement` | Chuyển sang |
-| Hook trong `environment.py` | Fixture trong `tests/conftest.py` | Thay thế |
+| `Inputs/*.json` | Mỗi khu vực một file JSON, đọc bằng `TestData.read("<khu vực>")` | Kế thừa |
+| Tag `@critical`, `@smoke`, `@negative` | Marker cùng tên: `pytest -m smoke`; khu vực là file: `pytest TestSuites/Cart/test_cart.py` | Kế thừa |
+| Page Object, locator XPath ở cuối class, `ElementFinder.by_locator` | Cùng bố cục; `Locator` của Playwright thay `WebElement` | Chuyển sang |
+| Hook trong `environment.py` | Fixture trong `conftest.py` | Thay thế |
 | Chờ tường minh `WebDriverWait` | Thao tác tự chờ + `expect()` tự thử lại | Thay thế |
 | Trình duyệt mới cho mỗi scenario | **Browser context** mới cho mỗi test (rẻ hơn nhiều) | Cải tiến |
 | Chụp màn hình khi fail | Ảnh + video + **trace** khi fail | Mở rộng (Day 6) |
 | — | Lưu phiên đăng nhập, chạy song song | Mới (Day 6) |
+
+### 1b. Kiến trúc framework
+
+Repo được tổ chức như một framework test ở công ty: test, page, lõi framework, tiện ích dùng chung và dữ liệu test mỗi thứ một thư mục, và test chỉ làm việc với lớp ngay bên dưới nó.
+
+| Lớp | Thư mục | Chứa gì | Test dùng như thế nào |
+| --- | --- | --- | --- |
+| Test | `TestSuites/<Khu vực>/` | các class test kế thừa `BaseTest` / `LoggedInTest` (`TestSuites/test_setup.py`) | — |
+| Page object | `Pages/<Khu vực>/`, `Pages/CommonPages/` | mỗi trang hoặc phần dùng chung (header, menu bên) một class; locator ở cuối | `self.shop.cart`, `self.shop.header` … |
+| Lõi framework | `playwright_wrapper/` | `BasePage`, `ElementFinder`, `EnvConfig`, `BrowserFactory` | thông qua page và fixture |
+| Tiện ích | `utilities/` | fixture (`pytest_fixture/`), báo cáo, `SoftAssert`, `ErrorMsgValidator`, `LoginStrategy`, `CredentialsManager`, `TestData`, `@retry`, exception, enum | `self.soft`, `self.messages`, `TestData.read(...)` |
+| Dữ liệu và cấu hình | `Inputs/`, `config/`, `.env` | dữ liệu test, thông báo, môi trường, tài khoản | `self.products`, `--env`, `--account` |
+| Công cụ | `AutoClassification/`, `tools/` | phân loại lỗi, báo cáo test chập chờn | sau một lần chạy |
+
+`BaseTest` dùng một fixture autouse để gắn sẵn những gì test nào cũng cần trước bước đầu tiên; `LoggedInTest` còn đăng nhập shop bằng cookie đã lưu:
+
+```python
+class BaseTest:
+    @pytest.fixture(autouse=True)
+    def _bind_test_tools(self, shop, step, products):
+        self.shop = shop                       # every page object of this test's page
+        self.step = step                       # numbered steps
+        self.products = products               # Inputs/products.json
+        self.soft = SoftAssert()               # several checks, one failure listing them all
+        self.messages = ErrorMsgValidator()    # the shop's messages by key
+
+
+class LoggedInTest(BaseTest):
+    @pytest.fixture(autouse=True)
+    def _log_in(self, logged_in_shop):        # LoginStrategy: the saved cookie, no login form
+        self.shop = logged_in_shop
+```
+
+| Tiện ích | Ví dụ | Vì sao |
+| --- | --- | --- |
+| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env local` | base URL, viewport, locale và ba loại timeout theo từng môi trường; tên sai thì bị từ chối kèm danh sách |
+| `CredentialsManager` | `.env` → `swag_accounts[Account.VISUAL]` | nơi duy nhất đọc tài khoản; thiếu biến thì test bị bỏ qua kèm tên biến cần điền |
+| `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(self.shop.login.error_message, "login.locked_out")` | shop đổi câu chữ thì chỉ sửa một file, không sửa từng test |
+| `SoftAssert` | `self.soft.equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | test biên lai PDF báo đủ mọi trường sai trong một lần |
+| `@retry` | `@retry(times=2, on=(PlaywrightTimeoutError,))` trên `BasePage.open_page` | lần mở trang bị timeout được thử lại một lần (có ghi log); assertion không bao giờ được thử lại |
+| `Account`, `SortOption` (enum) | `SortOption("Price (low to high)").sorts_by_price` | không có chuỗi "thần bí"; test sắp xếp tự suy ra thứ tự mong đợi từ lựa chọn |
+| Exception | `TestDataError`, `ConfigError`, `LoginStateError` | lỗi ở phần chuẩn bị nói rõ nguyên nhân và không bao giờ bị tính là lỗi sản phẩm |
 
 ### 2. Kiến trúc Playwright
 
@@ -93,13 +143,13 @@ Tạo một context chỉ mất vài mili giây, nên test nào cũng bắt đ�
 
 #### Context không chỉ để cô lập: giả lập điện thoại
 
-Context còn giả lập được thiết bị. `phone_shop` (`tests/conftest.py`) mở Swag Labs như một chiếc iPhone 13 trong danh sách thiết bị của Playwright — màn hình 390×844, cảm ứng, user agent di động, mật độ điểm ảnh 3 — trên Chromium, đã đăng nhập bằng cookie đã lưu. `tests/test_mobile.py` kiểm tra trang sản phẩm vừa màn hình điện thoại (mỗi hàng một thẻ sản phẩm rộng hết màn hình, không cuộn ngang) và khách đặt hàng được trên điện thoại. Trình duyệt khác: `pytest --browser firefox --browser webkit` chạy bộ test trên từng trình duyệt (cài trước bằng `playwright install firefox webkit`).
+Context còn giả lập được thiết bị. `phone_shop` (`conftest.py`) mở Swag Labs như một chiếc iPhone 13 trong danh sách thiết bị của Playwright — màn hình 390×844, cảm ứng, user agent di động, mật độ điểm ảnh 3 — trên Chromium, đã đăng nhập bằng cookie đã lưu. `TestSuites/Mobile/test_mobile.py` kiểm tra trang sản phẩm vừa màn hình điện thoại (mỗi hàng một thẻ sản phẩm rộng hết màn hình, không cuộn ngang) và khách đặt hàng được trên điện thoại. Trình duyệt khác: `pytest --browser firefox --browser webkit` chạy bộ test trên từng trình duyệt (cài trước bằng `playwright install firefox webkit`).
 
 ### 3. Locator
 
 Swag Labs gắn thuộc tính `data-test` lên các phần tử, làm riêng cho test tự động. Thuộc tính này không đổi khi bố cục hay chữ trên trang thay đổi, nên được ưu tiên trước:
 
-| Ưu tiên | Locator (XPath) | Ví dụ trong `pages/` |
+| Ưu tiên | Locator (XPath) | Ví dụ trong `Pages/` |
 | --- | --- | --- |
 | 1 | Thuộc tính `data-test` | `//*[@data-test='checkout']`, `//*[@data-test='shopping-cart-badge']`, `//*[@data-test='error']` |
 | 2 | Id | `//*[@id='react-burger-menu-btn']` (nút menu không có `data-test`) |
@@ -107,7 +157,7 @@ Swag Labs gắn thuộc tính `data-test` lên các phần tử, làm riêng cho
 | 4 | Chữ trên nút, trong phạm vi đó | `…//button[normalize-space()='Remove']` |
 | Không bao giờ | Vị trí | `(//button)[3]`, `//div[2]/a` |
 
-`testid=checkout` là cách viết ngắn của `//*[@data-test='checkout']` (prefix `testid` trong `Helper.by_locator`); các page vẫn giữ XPath đầy đủ, cách viết ngắn dùng khi thử nhanh hoặc viết page mới.
+`testid=checkout` là cách viết ngắn của `//*[@data-test='checkout']` (prefix `testid` trong `ElementFinder.by_locator`); các page vẫn giữ XPath đầy đủ, cách viết ngắn dùng khi thử nhanh hoặc viết page mới.
 
 #### Locator và các method riêng của BasePage (cùng bố cục với Unit 1)
 
@@ -124,7 +174,7 @@ Locator là chuỗi XPath mô tả phần tử, gom dưới một dòng comment 
     _checkout_button = "//*[@data-test='checkout']"
 ```
 
-`Helper.by_locator()` (`helper_utility/helpers.py`, cùng các prefix như Unit 1) đổi locator thành selector của Playwright:
+`ElementFinder.by_locator()` (`playwright_wrapper/element_finder.py`, cùng các prefix như Unit 1) đổi locator thành selector của Playwright:
 
 | Locator | Selector Playwright |
 | --- | --- |
@@ -144,108 +194,95 @@ Page không bao giờ gọi `self.page`: page gọi các method của `BasePage`
 | Locator | `find_element(locator)` (phần tử đầu), `find_elements(locator)` (mọi phần tử), `get_texts(locator)` — locator của Playwright là lazy: chỉ chờ khi một thao tác hay `expect()` dùng đến |
 | Thao tác | `click_element`, `type_text(locator, text, secret=False)`, `select_option(locator, label)` |
 | Trạng thái | `is_element_visible(locator, timeout=0)` — chờ trạng thái tối đa `timeout` giây, không bao giờ sleep cố định |
-| Header | `page_title`, `cart_badge`, `get_cart_badge_count()`, `open_cart()` |
-| Menu bên | `logout()`, `reset_app_state()` |
+| Header (`Pages/CommonPages/header.py`, `self.shop.header`) | `page_title`, `cart_badge`, `get_cart_badge_count()`, `open_cart()` |
+| Menu bên (`Pages/CommonPages/side_menu.py`, `self.shop.menu`) | `logout()`, `reset_app_state()` |
 
 Swag Labs là ứng dụng một trang (single-page app): bấm nút thì địa chỉ đổi mà không tải trang mới. Vì vậy page chờ địa chỉ (`wait_until_url_contains("/cart.html")`), không chờ tải trang. Mọi thao tác chờ và thao tác chính chạy trong `_report_timeout()`: khi Playwright hết thời gian chờ thì log một dòng ERROR và nói test đang làm gì, ở trang nào ("Clicking '//*[@data-test='checkout']' timed out on https://www.saucedemo.com/cart.html"), kèm call log của Playwright.
 
 Không method nào trả về page để gọi nối tiếp: gọi method rồi dùng page, viết hai dòng. Chỉ giữ method mà page hoặc test có dùng.
 
-### 4. Fixture (`tests/conftest.py`)
+### 4. Fixture (`conftest.py` + `utilities/pytest_fixture/`)
 
-| Fixture | Scope | Thay cho phần nào ở Unit 1 | Làm gì |
-| --- | --- | --- | --- |
-| `browser`, `context`, `page` | session / test / test | `before_scenario` + `after_scenario` | pytest-playwright cung cấp |
-| `browser_context_args` | session | option trong `_make_driver()` | Viewport 1366×900, locale en-US |
-| `products` | session | `before_all` đọc JSON | `Helper.read_test_data("products")` |
-| `swag_accounts` | session | — | Tài khoản demo trong `.env` theo tên (`standard-user`, `locked-out-user`, `problem-user` …); thiếu biến cần thiết thì bỏ qua test với thông báo rõ ràng |
-| `shopper` | session | — | Tài khoản của lần chạy: `--account` (mặc định `standard-user`) |
-| `accounts` | test | — | Mọi lần đăng nhập trong `dataset/login.json` theo tên: tài khoản demo + tài khoản bịa bằng Faker: `unknown-user`, `wrong-password`, `missing-username`, `missing-password` |
-| `checkout_information` | test | — | Khách hàng bịa cho form checkout (Faker) |
-| `shop` | test | `Helper.create_page_object()` | Mọi Page Object gắn với page của test: `shop.login`, `shop.inventory`, `shop.cart` … |
-| `logged_in_shop` | test | step `Given I am logged in` | `shop`, đã đăng nhập bằng tài khoản `--account` qua cookie đã lưu (không qua form), đang ở trang sản phẩm |
-| `fill_cart` | test | step `Given ... in the cart` | Factory: `fill_cart(["Sauce Labs Backpack", "Sauce Labs Onesie"])` |
-| `saved_login_state` | test (dựa trên bản ghi của session) | — | Đăng nhập một lần mỗi phiên chạy, làm mới sau 9 phút (Day 6) |
-| `step` | test | — | Bước đánh số (mục 5) |
+`conftest.py` ở gốc giữ các tuỳ chọn (`--env`, `--account`) và các fixture về môi trường, rồi nạp mỗi nhóm fixture từ một module riêng qua `pytest_plugins`:
 
-```python
-@pytest.fixture
-def fill_cart(logged_in_shop):
-    """Factory fixture: fill_cart(["Sauce Labs Backpack", ...]) adds the products from the products page."""
-    def add_products(product_names: list[str]):
-        logged_in_shop.inventory.add_products_to_cart(product_names)
-        return logged_in_shop
-    return add_products
-```
+| Fixture | Module | Scope | Thay cho phần nào ở Unit 1 | Làm gì |
+| --- | --- | --- | --- | --- |
+| `browser`, `context`, `page` | pytest-playwright | session / test / test | `before_scenario` + `after_scenario` | pytest-playwright cung cấp |
+| `env_config`, `base_url`, `browser_context_args` | `conftest.py` | session | userdata trong `behave.ini` | Môi trường của `--env`: base URL, viewport, locale, timeout |
+| `browser_factory` | `conftest.py` | test | `_make_driver()` | Context phụ (tài khoản khác, điện thoại), đóng sau test |
+| `products`, `checkout_information` | `data_fixtures.py` | session / test | `before_all` đọc JSON | `Inputs/products.json`; khách hàng Faker |
+| `credentials`, `swag_accounts`, `shopper`, `accounts` | `data_fixtures.py` | session / test | — | Tài khoản từ `.env` (`CredentialsManager`), tài khoản `--account`, các lần đăng nhập trong `Inputs/login.json` |
+| `login_strategy`, `saved_login_state` | `login_fixtures.py` | session / test | — | Form login một lần mỗi phiên chạy, cookie đã lưu (Day 6) |
+| `shop`, `logged_in_shop`, `phone_shop`, `open_shop_as` | `page_fixtures.py` | test | `Helper.create_page_object()` | Page object của page trong test, đã đăng nhập, trên điện thoại, hoặc cho tài khoản khác |
+| `step` | `utilities/Reporting/report_hooks.py` | test | — | Bước đánh số (mục 5) |
 
-### 4b. Dữ liệu test (`dataset/`) và dữ liệu sinh ngẫu nhiên (Faker)
+Phần lớn các fixture này test không tự gọi: `BaseTest` / `LoggedInTest` (mục 1b) gắn sẵn vào `self`.
 
-Test không tự chứa giá trị: mỗi khu vực một file JSON, đọc bằng `Helper.read_test_data("<khu vực>")`, và test có parametrize chạy một lần cho mỗi ca. Thêm ca mới là thêm một dòng trong file, không phải viết code mới.
+### 4b. Dữ liệu test (`Inputs/`) và dữ liệu sinh ngẫu nhiên (Faker)
+
+Test không tự chứa giá trị: mỗi khu vực một file JSON, đọc bằng `TestData.read("<khu vực>")`, và test có parametrize chạy một lần cho mỗi ca. Thêm ca mới là thêm một dòng trong file, không phải viết code mới.
 
 | File | Chứa | Dùng ở |
 | --- | --- | --- |
 | `products.json` | 6 sản phẩm: `id` (trang sản phẩm là `/inventory-item.html?id=<id>`), `price`, `description` | fixture `products`: danh sách, trang sản phẩm, giỏ, sắp xếp |
-| `login.json` | `rejected`: tên tài khoản → lỗi (user không tồn tại, sai mật khẩu, user bị khoá, thiếu username, thiếu mật khẩu); lỗi "chưa đăng nhập" | `test_login.py`, `test_auth_state.py` |
-| `catalog.json` | `sorting`: 4 lựa chọn, sắp theo tên hoặc giá, tăng hoặc giảm | `test_catalog.py` |
+| `login.json` | `rejected`: tên tài khoản → key của thông báo (user không tồn tại, sai mật khẩu, user bị khoá, thiếu username, thiếu mật khẩu) | `test_login.py` |
+| `catalog.json` | `sorting`: 4 lựa chọn; `SortOption` biết mỗi lựa chọn sắp theo tên hay giá, tăng hay giảm | `test_catalog.py` |
 | `cart.json` | `add` (danh sách sản phẩm), `remove` (sản phẩm + món cần xoá) | `test_cart.py` |
-| `checkout.json` | `totals` (sản phẩm → item total, thuế 8%, total), `missing_information` (trường để trống → lỗi), tiêu đề xác nhận đơn, `pdf_receipt` (mẫu tên file, số trang, tiêu đề) | `test_checkout.py` |
+| `checkout.json` | `totals` (sản phẩm → item total, thuế 8%, total), `missing_information` (trường để trống → key của thông báo), `pdf_receipt` (mẫu tên file, số trang, tiêu đề) | `test_checkout.py` |
+| `messages.json` | mọi thông báo lỗi và xác nhận của shop, theo key (`login.locked_out`, `checkout.first_name_required` …) | `ErrorMsgValidator` |
 
 ```python
-CART = Helper.read_test_data("cart")
+CART = TestData.read("cart")
 
-@pytest.mark.parametrize("case", CART["add"], ids=[case["id"] for case in CART["add"]])
-def test_add_products_to_the_cart(fill_cart, step, case):
-    ...
+class TestAddToCart(LoggedInTest):
+    @pytest.mark.parametrize("case", CART["add"], ids=[case["id"] for case in CART["add"]])
+    def test_add_products_to_the_cart(self, case):
+        ...
 ```
 
 Dữ liệu tài khoản không bao giờ nằm trong file được đẩy lên GitHub. Tài khoản demo của Swag Labs (ghi trên trang đăng nhập) nằm trong `.env`, git bỏ qua file này; `.env.example` chỉ có tên biến. Mọi dữ liệu khác do Faker tạo mới cho mỗi test: username không tồn tại, mật khẩu sai, khách hàng khi checkout.
 
-`Helper` (`helper_utility/helpers.py`) là phần dùng chung của page và test:
-
-| Nhóm | Method |
-| --- | --- |
-| Element finder | `by_locator()`: locator string → selector Playwright; prefix lạ thì báo `ValueError` |
-| Dữ liệu test | `read_test_data(area)`: thiếu file thì báo `FileNotFoundError` kèm danh sách khu vực có sẵn |
-| Giá tiền | `money_to_float("$1,120.00")` → 1120.0 (cả khi nằm trong câu: `"Item total: $29.99"` → 29.99) |
-| Dữ liệu ngẫu nhiên | `random_checkout_information()`, `random_unregistered_login()`, `random_password()` |
+Những gì page và test dùng chung nằm trong `playwright_wrapper/` và `utilities/` (mục 1b): `ElementFinder.by_locator()` (prefix lạ thì báo `ValueError`), `TestData.read(area)` (thiếu file thì báo `TestDataError` kèm danh sách khu vực), `MoneyConverter.to_float("$1,120.00")` → 1120.0, và dữ liệu Faker `TestData.random_checkout_information()`, `random_unregistered_login()`, `random_password()`.
 
 ### 5. Assertion
 
 `expect()` tự thử lại tới khi điều kiện đúng hoặc hết thời gian chờ (5 giây), nên không cần viết lệnh chờ:
 
 ```python
-@pytest.mark.smoke
-@pytest.mark.add_to_cart                      # requirement REQ-01 (the file adds @critical)
-def test_add_one_product_to_the_cart(logged_in_shop, products, step):
-    """A customer adds one product: the badge shows 1, the button turns into Remove, the cart lists it."""
-    # Test data
-    backpack = "Sauce Labs Backpack"
+class TestAddToCart(LoggedInTest):                 # TestSuites/test_setup.py: logged in with the saved cookie
+    @pytest.mark.smoke
+    @pytest.mark.add_to_cart                       # requirement REQ-01 (the file adds @critical)
+    def test_add_one_product_to_the_cart(self):
+        """A customer adds one product: the badge shows 1, the button turns into Remove, the cart lists it."""
+        # Test data
+        backpack = "Sauce Labs Backpack"
+        price = self.products[backpack]["price"]
 
-    # Execution steps
-    step_number = 1
-    with step(step_number, f"Add {backpack} from the products page"):
-        logged_in_shop.inventory.add_product_to_cart(backpack)
-    step_number += 1
-    with step(step_number, "Verify the cart badge shows 1 and the button says Remove"):
-        expect(logged_in_shop.inventory.cart_badge).to_have_text("1")
-        expect(logged_in_shop.inventory.cart_button(backpack)).to_have_text("Remove")
-    step_number += 1
-    with step(step_number, f"Open the cart and verify it holds {backpack} at {products[backpack]['price']}"):
-        logged_in_shop.inventory.open_cart()
-        assert logged_in_shop.cart.get_product_names() == [backpack]
-        assert logged_in_shop.cart.get_product_price(backpack) == products[backpack]["price"]
+        # Execution steps
+        step_number = 1
+        with self.step(step_number, f"Add {backpack} from the products page"):
+            self.shop.inventory.add_product_to_cart(backpack)
+        step_number += 1
+        with self.step(step_number, "Verify the cart badge shows 1 and the button says Remove"):
+            expect(self.shop.header.cart_badge).to_have_text("1")
+            expect(self.shop.inventory.cart_button(backpack)).to_have_text("Remove")
+        step_number += 1
+        with self.step(step_number, f"Open the cart and verify it holds {backpack} at {price}"):
+            self.shop.header.open_cart()
+            assert self.shop.cart.get_product_names() == [backpack]
+            assert self.shop.cart.get_product_price(backpack) == price
 ```
 
 | Unit 1 | Unit 2 |
 | --- | --- |
 | `self.wait.until(EC.url_contains("checkout"))` | `expect(page).to_have_url(re.compile("checkout"))` |
-| `assert badge.text == "1"` sau khi chờ | `expect(shop.inventory.cart_badge).to_have_text("1")` |
+| `assert badge.text == "1"` sau khi chờ | `expect(shop.header.cart_badge).to_have_text("1")` |
 | `assert error_text().strip()` | `expect(shop.login.error_message).to_have_text("Epic sadface: …")` |
-| `assert not badge.is_displayed()` | `expect(shop.inventory.cart_badge).to_be_hidden()` |
+| `assert not badge.is_displayed()` | `expect(shop.header.cart_badge).to_be_hidden()` |
 
 #### Cấu trúc một test: dữ liệu test, rồi các bước được đánh số
 
-Test nào cũng đọc theo cùng một khung: docstring nói test chứng minh điều gì, `# Test data` (chỉ gán biến), rồi `# Execution steps` — chỉ gồm các khối `with step(step_number, "..."):`. Test tự đếm bước giống mẫu ở công ty `with allure.step(f"Step {step_index}: ...")`: `step_number = 1` trước bước đầu, `step_number += 1` trước mỗi bước sau. Fixture `step` (`helper_utility/steps.py`) kiểm tra biến đếm — nhảy số hoặc quên `+= 1` (hai bước "Step 2") thì test dừng với `ValueError` rõ ràng — và biến mỗi khối thành:
+Test nào cũng đọc theo cùng một khung: docstring nói test chứng minh điều gì, `# Test data` (chỉ gán biến), rồi `# Execution steps` — chỉ gồm các khối `with step(step_number, "..."):`. Test tự đếm bước giống mẫu ở công ty `with allure.step(f"Step {step_index}: ...")`: `step_number = 1` trước bước đầu, `step_number += 1` trước mỗi bước sau. Fixture `step` (`utilities/Reporting/steps.py`) kiểm tra biến đếm — nhảy số hoặc quên `+= 1` (hai bước "Step 2") thì test dừng với `ValueError` rõ ràng — và biến mỗi khối thành:
 
 | Ở đâu | Thấy gì |
 | --- | --- |
@@ -271,7 +308,7 @@ Cả hai quy tắc nằm trong checklist review (Day 8, B4).
 
 ### 5b. Các tài khoản demo khác (`--account`)
 
-Swag Labs có sáu tài khoản demo; bốn tài khoản cố ý có lỗi. `pytest --account <tên>` (tuỳ chọn thêm trong `tests/conftest.py` bằng `pytest_addoption`) làm `logged_in_shop` và test smoke đăng nhập dùng tài khoản đó; đầu lần chạy ghi rõ tên tài khoản. Khi đó cùng 43 test trở thành công cụ tìm lỗi:
+Swag Labs có sáu tài khoản demo; bốn tài khoản cố ý có lỗi. `pytest --account <tên>` (tuỳ chọn thêm trong `conftest.py` bằng `pytest_addoption`) làm `logged_in_shop` và test smoke đăng nhập dùng tài khoản đó; đầu lần chạy ghi rõ tên tài khoản. Khi đó cùng 43 test trở thành công cụ tìm lỗi:
 
 | Tài khoản (`--account`) | Kết quả | Các test fail cho thấy |
 | --- | --- | --- |
@@ -281,9 +318,9 @@ Swag Labs có sáu tài khoản demo; bốn tài khoản cố ý có lỗi. `pyt
 | `error-user` | 15 fail | sắp xếp không có tác dụng; chỉ thêm được 3/6 sản phẩm; nút Remove ở trang danh sách không có tác dụng; trang sản phẩm không có mô tả; ô họ (last name) không nhận chữ, vậy mà form vẫn cho đi tiếp; bấm Finish không hoàn tất đơn |
 | `problem-user` | 19 fail | sắp xếp không có tác dụng; bấm tên sản phẩm mở nhầm trang (Fleece Jacket: "ITEM NOT FOUND"); chỉ thêm được 3 sản phẩm, nút Remove ở trang danh sách không có tác dụng; gõ họ (last name) thì đè lên tên (first name), nên checkout không qua được form thông tin |
 
-### 5c. So sánh ảnh chụp màn hình (`tests/test_visual.py`)
+### 5c. So sánh ảnh chụp màn hình (`TestSuites/Visual/test_visual.py`)
 
-Assertion trên chữ không thấy được những gì khách nhìn thấy: ảnh sai, nút lệch chỗ. Playwright cho Python không có assertion so ảnh, nên `VisualComparison` (`helper_utility/visual_comparison.py`, Pillow) so hai ảnh chụp từng pixel: một pixel được coi là khác khi một kênh màu lệch quá 16 (nhiễu khử răng cưa nằm dưới mức này), và test cho phép tối đa 0,1 % số pixel khác nhau. Ảnh chuẩn, ảnh thực tế và ảnh đánh dấu (pixel khác tô đỏ) được lưu lại và đính kèm vào Allure.
+Assertion trên chữ không thấy được những gì khách nhìn thấy: ảnh sai, nút lệch chỗ. Playwright cho Python không có assertion so ảnh, nên `VisualComparison` (`utilities/Visual/visual_comparison.py`, Pillow) so hai ảnh chụp từng pixel: một pixel được coi là khác khi một kênh màu lệch quá 16 (nhiễu khử răng cưa nằm dưới mức này), và test cho phép tối đa 0,1 % số pixel khác nhau. Ảnh chuẩn, ảnh thực tế và ảnh đánh dấu (pixel khác tô đỏ) được lưu lại và đính kèm vào Allure.
 
 Ảnh chuẩn là trang sản phẩm của standard user, chụp trong cùng lần chạy, cùng trình duyệt và kích thước màn hình (`BasePage.take_screenshot()` chờ hết traffic mạng và font tải xong): không lưu ảnh chuẩn vào repo, nên không bao giờ bị lệch font hay cách vẽ giữa các máy.
 
@@ -294,7 +331,7 @@ Assertion trên chữ không thấy được những gì khách nhìn thấy: �
 
 ### 6. Kiểm tra cô lập
 
-`tests/test_auth_state.py::test_login_state_does_not_leak_into_other_tests` chứng minh test dùng `page` mặc định không ở trạng thái đăng nhập, kể cả khi một test khác trong cùng phiên chạy dùng phiên đăng nhập đã lưu.
+`TestSuites/Login/test_auth_state.py::test_login_state_does_not_leak_into_other_tests` chứng minh test dùng `page` mặc định không ở trạng thái đăng nhập, kể cả khi một test khác trong cùng phiên chạy dùng phiên đăng nhập đã lưu.
 
 ### 7. Chạy
 
@@ -352,16 +389,16 @@ pytest --tracing on                                          # giữ trace cho m
 ```python
 @pytest.mark.xfail(strict=True, reason="Finding F1: after Reset App State the cart is empty but the product's button "
                                         "still says Remove (checked 2026-11-27)")
-def test_reset_app_state_empties_the_cart_and_resets_the_buttons(fill_cart, step):
+def test_reset_app_state_empties_the_cart_and_resets_the_buttons(self):
 ```
 
-Test ghi hành vi đúng và được đánh dấu `xfail(strict=True)` kèm mô tả phát hiện: báo cáo liệt kê nó là lỗi đã biết, và khi shop sửa xong thì test pass, `strict` làm lần chạy fail để nhắc bỏ marker. Chạy bỏ qua marker để xem bước fail: `pytest --runxfail tests/test_cart.py -k reset`.
+Test ghi hành vi đúng và được đánh dấu `xfail(strict=True)` kèm mô tả phát hiện: báo cáo liệt kê nó là lỗi đã biết, và khi shop sửa xong thì test pass, `strict` làm lần chạy fail để nhắc bỏ marker. Chạy bỏ qua marker để xem bước fail: `pytest --runxfail TestSuites/Cart/test_cart.py -k reset`.
 
 ### 2b. Tải file: biên lai PDF
 
 Trang hoàn tất đơn có nút **Generate PDF order** tải về biên lai (`swag-labs-order-<ngày>_<giờ>.pdf`). `BasePage.click_and_download(locator, folder)` bọc `expect_download()` của Playwright và lưu file với tên gốc vào `tmp_path` của pytest; `CheckoutCompletePage.download_pdf_order(folder)` dùng method này.
 
-`PdfReceipt` (`helper_utility/pdf_receipt.py`, pypdf) đọc PDF thành từng trường, nên test so dữ liệu chứ không so nguyên văn:
+`PdfReceipt` (`utilities/DocumentUtil/pdf_receipt.py`, pypdf) đọc PDF thành từng trường, nên test so dữ liệu chứ không so nguyên văn:
 
 | Trường | So với |
 | --- | --- |
@@ -370,7 +407,7 @@ Trang hoàn tất đơn có nút **Generate PDF order** tải về biên lai (`s
 | người nhận: tên, mã bưu điện | khách hàng Faker mà test đã nhập |
 | sản phẩm: tên → giá | giá trong `products.json` của các sản phẩm test đã đặt (không thừa dòng nào) |
 | item total, thuế, total | ca tương ứng trong `totals` của `checkout.json` |
-| lời cảm ơn | `order_complete_header` trong `checkout.json` |
+| lời cảm ơn | `checkout.order_complete` trong `messages.json` |
 
 Chữ trích từ PDF bị dãn ở vài chỗ ("T ax $ 3.20", "Sauce Labs Bolt T -Shirt"), nên `PdfReceipt` so nhãn và tên sản phẩm sau khi bỏ khoảng trắng.
 
@@ -379,36 +416,32 @@ Chữ trích từ PDF bị dãn ở vài chỗ ("T ax $ 3.20", "Sauce Labs Bolt 
 Ở Unit 1, scenario nào cần đăng nhập cũng phải gõ tài khoản. Ở đây form login chỉ được dùng **một lần cho mỗi phiên chạy** (mỗi worker một lần khi chạy `-n`): `saved_login_state` đăng nhập, lưu cookie và localStorage bằng `context.storage_state()`, rồi test nào chỉ cần ở trạng thái đăng nhập (`logged_in_shop`) sẽ nạp cookie đó vào context riêng của mình và mở thẳng trang sản phẩm:
 
 ```python
-@pytest.fixture
-def saved_login_state(browser: Browser, base_url: str, shopper, login_state_record) -> Path:
-    age = time.monotonic() - login_state_record["saved_at"]
-    if login_state_record["path"] is None or age > LOGIN_STATE_MAX_AGE:   # 9 minutes
-        path = AUTH_DIR / f"{shopper['username']}_{os.getpid()}.json"     # one file per xdist worker
-        context = browser.new_context(base_url=base_url)
-        login = LoginPage(context.new_page())
-        login.open_page()
-        login.login_and_wait_for_products(shopper["username"], shopper["password"])
+# utilities/LoginStrategy/login_strategy.py
+def saved_state_file(self, credentials: dict) -> Path:
+    username = credentials["username"]
+    saved = self._saved.get(username)
+    if saved is None or time.monotonic() - saved[1] > self.MAX_AGE_SECONDS:      # 9 minutes
+        path = self.auth_dir / f"{username}_{os.getpid()}.json"                  # one file per xdist worker
+        context = self.browser.new_context(**self.context_options, base_url=self.base_url)
+        self.login_with_form(LoginPage(context.new_page()), credentials)
         context.storage_state(path=str(path))
         context.close()
-        login_state_record.update(path=path, saved_at=time.monotonic())
-    return login_state_record["path"]
+        self._saved[username] = (path, time.monotonic())
+    return self._saved[username][0]
 
-
-@pytest.fixture
-def logged_in_shop(shop, saved_login_state) -> SimpleNamespace:
-    shop.inventory.add_login_cookies(saved_login_state)   # only the cookie: every test still has an empty cart
-    shop.inventory.open_page()
-    shop.inventory.verify_products_page_is_open()
-    return shop
+def use_saved_login(self, inventory_page: InventoryPage, state_file: Path):
+    inventory_page.add_login_cookies(state_file)     # only the cookie: every test still has an empty cart
+    inventory_page.open_page()
+    inventory_page.verify_products_page_is_open()    # LoginStateError when the cookie did not hold
 ```
 
 | Kiểm tra (chạy tuần tự) | Kết quả |
 | --- | --- |
-| Test bắt đầu ở trạng thái đăng nhập (`logged_in_shop`) | 37, tất cả dùng cookie đã lưu |
-| Số lần bấm nút Login | 7: một lần để lưu phiên + 6 test về chính việc đăng nhập (đăng nhập đúng, 5 kiểu bị từ chối), các test này buộc phải đi qua form |
+| Test bắt đầu ở trạng thái đăng nhập (`LoggedInTest`, `phone_shop`) | 39, tất cả dùng cookie đã lưu |
+| Số lần bấm nút Login | 11: một lần để lưu phiên + 6 test về chính việc đăng nhập (đăng nhập đúng, 5 kiểu bị từ chối) + 2 test so sánh ảnh, mỗi test đăng nhập 2 tài khoản, mỗi tài khoản một context riêng |
 | Cookie phiên của Swag Labs | hết hạn 10 phút sau khi đăng nhập: phiên đã lưu được làm mới khi quá 9 phút (đã thử đặt giới hạn 3 giây: phiên đăng nhập lại sau mỗi vài giây, các test giỏ hàng và checkout vẫn pass) |
 
-Chỉ chép cookie: Swag Labs giữ giỏ hàng trong localStorage, nên test nào cũng vẫn bắt đầu với giỏ trống. `tests/test_auth_state.py` (rủi ro R04) minh hoạ cách dùng file còn lại — tạo context mới với `storage_state=` — và kiểm tra `page` mặc định vẫn ở trạng thái chưa đăng nhập. `.auth/` chứa phiên đăng nhập: đã có trong `.gitignore`, không bao giờ commit.
+Chỉ chép cookie: Swag Labs giữ giỏ hàng trong localStorage, nên test nào cũng vẫn bắt đầu với giỏ trống. `TestSuites/Login/test_auth_state.py` (rủi ro R04) minh hoạ cách dùng file còn lại — tạo context mới với `storage_state=` — và kiểm tra `page` mặc định vẫn ở trạng thái chưa đăng nhập. `.auth/` chứa phiên đăng nhập: đã có trong `.gitignore`, không bao giờ commit.
 
 ### 4. Chạy song song
 
@@ -432,7 +465,7 @@ Test nào cũng mang một marker yêu cầu (`@pytest.mark.add_to_cart` …) v�
 
 #### Allure: phân loại lỗi, môi trường, bằng chứng
 
-`tests/conftest.py` chuẩn bị kết quả Allure ở đầu mỗi lần chạy (Day 8, phân tích lỗi):
+`conftest.py` chuẩn bị kết quả Allure ở đầu mỗi lần chạy (Day 8, phân tích lỗi):
 
 | Thành phần | Lấy từ đâu | Báo cáo hiển thị gì |
 | --- | --- | --- |
@@ -459,26 +492,29 @@ Buổi lab tự động hoá các ưu tiên theo rủi ro trên Playwright: 50 t
 
 | Ưu tiên | Luồng | Rủi ro | Test | Kỹ thuật Unit 2 |
 | --- | --- | --- | --- | --- |
-| P1 | Thêm vào giỏ, xoá, giữ giỏ khi mua tiếp, reset | R01 Critical | `test_cart.py`: 10 test (ca trong `dataset/cart.json`), 1 test `xfail` (F1) | factory `fill_cart`, `parametrize`, `to_be_hidden()` |
-| P1 | Checkout: thông tin, tổng tiền, hoàn tất | R02 Critical | `test_checkout.py`: 10 test (ca trong `dataset/checkout.json`), 3 test so biên lai PDF tải về | khách hàng Faker, `to_have_text` trên tổng tiền, `expect_download` + `PdfReceipt` |
+| P1 | Thêm vào giỏ, xoá, giữ giỏ khi mua tiếp, reset | R01 Critical | `test_cart.py`: 10 test (ca trong `Inputs/cart.json`), 1 test `xfail` (F1) | `LoggedInTest.add_products()`, `parametrize`, `to_be_hidden()` |
+| P1 | Checkout: thông tin, tổng tiền, hoàn tất | R02 Critical | `test_checkout.py`: 10 test (ca trong `Inputs/checkout.json`), 3 test so biên lai PDF tải về | khách hàng Faker, `to_have_text` trên tổng tiền, `expect_download` + `PdfReceipt` |
 | P1 | Trang sản phẩm = danh sách | R03 High | `test_catalog.py`: 6 ca (mỗi sản phẩm một) | `parametrize` trên `products.json` |
 | P1 | Đăng nhập, đăng xuất, user bị khoá, phiên đã lưu | R04 High | `test_login.py` 8 test + `test_auth_state.py` 2 test | `accounts` từ `.env` + Faker, `saved_login_state` |
 | P1 | Tên, mô tả, giá trong danh sách | R05 High | `test_catalog.py`: 6 ca | `product_card(name)` |
 | P2 | Hiển thị đúng: so ảnh chụp | R05 High | `test_visual.py`: 2 ca, 1 ca `xfail` (V1) | `VisualComparison`, ảnh chuẩn chụp trong cùng lần chạy |
 | P2 | Dùng được trên điện thoại | R01/R05 Medium | `test_mobile.py`: 2 test | context iPhone 13 từ `playwright.devices` |
-| P2 | Sắp xếp | R07 Medium | `test_catalog.py`: 4 ca (`dataset/catalog.json`) | thứ tự mong đợi tính từ `products.json` |
+| P2 | Sắp xếp | R07 Medium | `test_catalog.py`: 4 ca (`Inputs/catalog.json`) | thứ tự mong đợi tính từ `products.json` |
 
 ### 2. File
 
 | File | Vai trò |
 | --- | --- |
-| `tests/test_<khu_vực>.py` | Mỗi khu vực một file; test nào cũng có marker rủi ro, bộ chạy và yêu cầu |
-| `tests/conftest.py` | Fixture: dữ liệu, tài khoản, page object, shop đã đăng nhập, factory giỏ hàng, phiên đã lưu, bước |
-| `tests/test_auth_state.py` | Phiên đăng nhập đã lưu và kiểm tra cô lập |
+| `TestSuites/<Khu vực>/test_<khu_vực>.py` | Mỗi khu vực một file; test nào cũng có marker rủi ro, bộ chạy và yêu cầu |
+| `conftest.py` | Fixture: dữ liệu, tài khoản, page object, shop đã đăng nhập, factory giỏ hàng, phiên đã lưu, bước |
+| `TestSuites/Login/test_auth_state.py` | Phiên đăng nhập đã lưu và kiểm tra cô lập |
 | `tools/flaky_report.py` | Báo cáo test chập chờn qua N lần chạy (Day 8) |
+| `AutoClassification/` | Phân loại lỗi của một lần chạy: rules.json + CSV (Day 8) |
+| `TestSuites/test_setup.py` | `BaseTest` / `LoggedInTest`: những gì test nào cũng có trên `self` |
+| `config/ENV_CONFIG.json` | Các môi trường cho `--env` |
 | `allure/categories.json` | Phân loại lỗi của báo cáo Allure |
-| `pages/` | Page Object, mỗi trang của shop một class |
-| `dataset/` | Dữ liệu test, mỗi khu vực một file |
+| `Pages/` | Page Object, mỗi trang của shop một class |
+| `Inputs/` | Dữ liệu test, mỗi khu vực một file |
 | `pytest.ini` | base URL, tracing, báo cáo, danh sách marker (`--strict-markers`) |
 
 ### 3. Chạy lab
@@ -493,7 +529,7 @@ pytest -m smoke                     # đăng nhập + thêm vào giỏ + hoàn t
 pytest -n auto                      # song song
 pytest -m critical                  # mọi test rủi ro Critical
 pytest -m "critical and not negative"
-pytest tests/test_checkout.py       # một khu vực
+pytest TestSuites/Checkout/test_checkout.py       # một khu vực
 ```
 
 ### 4. Kết quả mong đợi
@@ -509,7 +545,7 @@ pytest tests/test_checkout.py       # một khu vực
 
 ### 5. Nhiệm vụ lab
 
-1. Thêm một ca checkout ba sản phẩm vào `dataset/checkout.json` (tự tính thuế 8%). Test nào chạy ca đó mà không cần sửa code?
+1. Thêm một ca checkout ba sản phẩm vào `Inputs/checkout.json` (tự tính thuế 8%). Test nào chạy ca đó mà không cần sửa code?
 2. Làm `test_product_page_shows_the_same_name_description_and_price` fail bằng cách đổi một giá trong `products.json`, mở trace và tìm bước bị fail.
 3. Thêm một ca đăng nhập cho `problem_user` (tài khoản demo đăng nhập được nhưng hiện sai ảnh): cần fixture nào và biến `.env` nào?
 4. Chạy `pytest -n auto` ba lần, so thời gian với chạy tuần tự.
@@ -534,7 +570,7 @@ Day 8 khép lại cả hai unit: phần A ôn Unit 2 so với Unit 1, phần B l
 | Bằng chứng khi fail | Ảnh chụp màn hình | Trace + ảnh + video |
 | Đăng nhập | Đăng nhập qua UI mỗi lần | Form login một lần mỗi phiên chạy, sau đó dùng cookie đã lưu |
 | Tốc độ | Tuần tự | Song song `-n auto` |
-| Chọn test | `behave --tags=@cart` | `pytest tests/test_cart.py`, `pytest -m add_to_cart` |
+| Chọn test | `behave --tags=@cart` | `pytest TestSuites/Cart/test_cart.py`, `pytest -m add_to_cart` |
 | Ứng dụng | Store demo Shopify | Swag Labs (không chặn bot: xem phần mở đầu) |
 
 Câu hỏi ôn tập:
@@ -556,10 +592,31 @@ test fail
  │     └─ tab Console: lỗi JavaScript của shop
  ├─ 3. phân loại
  │     ├─ lỗi sản phẩm   → sai tổng tiền, sai chữ trên nút → báo bug kèm trace, tạm xfail(strict)
- │     ├─ lỗi test       → locator đổi, giả định sai → sửa trong pages/ hoặc file dữ liệu
+ │     ├─ lỗi test       → locator đổi, giả định sai → sửa trong Pages/ hoặc file dữ liệu
  │     └─ môi trường     → site sập, mạng, thiếu .env → chạy lại sau, hoặc sửa phần chuẩn bị
  └─ 4. nếu chạy lại không sửa gì mà pass → chập chờn: xem B2
 ```
+
+#### B1b. AutoClassification: phân loại lỗi bằng một lệnh
+
+Bước 3 của quy trình được tự động hoá bằng `AutoClassification/auto_classify.py`. Script đọc file JUnit XML của lần chạy (mặc định `reports/junit.xml`, hoặc nhiều file), rồi gán cho mỗi test fail, lỗi, bị bỏ qua hoặc xfail nhóm của luật đầu tiên khớp trong `AutoClassification/rules.json`, kèm bước bị fail và việc cần làm:
+
+```bash
+pytest --account problem-user -n 4
+python AutoClassification/auto_classify.py          # tóm tắt + reports/auto_classification.csv
+```
+
+| Nhóm (rules.json, theo thứ tự) | Khớp khi | Việc cần làm |
+| --- | --- | --- |
+| Known defect | xfail có chữ "Finding" | chưa cần làm gì tới khi shop sửa |
+| Set-up or test data | `TestDataError`, `ConfigError`, thiếu giá trị trong `.env` | sửa `.env`, `config/` hoặc `Inputs/` |
+| Login did not hold | `LoginStateError` | kiểm tra phiên đăng nhập đã lưu, chạy lại |
+| Browser or environment | `net::ERR_`, `ECONNREFUSED`, trình duyệt bị đóng | kiểm tra mạng/trình duyệt, chạy lại |
+| Element not found | Playwright chờ một locator mà không tìm thấy phần tử nào | mở trace, sửa `Pages/` hoặc báo bug |
+| Timeout | `Timeout …ms exceeded`, "timed out" | trang chậm hoặc chờ sai điều kiện: xem trace, tab Actions |
+| Product defect | mọi assertion còn lại (phần tử có, giá trị sai) | báo bug kèm trace và bước |
+
+Với lần chạy bằng `problem_user` (25 test cần xem), script xếp được 14 lỗi sản phẩm, 8 timeout (checkout kẹt ở form thông tin), 1 không tìm thấy phần tử và 2 lỗi đã biết. Gặp loại lỗi mới thì thêm một luật vào `rules.json`, không cần viết code.
 
 #### B2. Kiểm soát test chập chờn
 
@@ -567,7 +624,7 @@ test fail
 
 ```bash
 python tools/flaky_report.py --runs 3                        # chạy pytest 3 lần rồi báo cáo
-python tools/flaky_report.py --runs 5 -- tests/test_checkout.py -k pdf   # tham số pytest đặt sau --
+python tools/flaky_report.py --runs 5 -- TestSuites/Checkout/test_checkout.py -k pdf   # tham số pytest đặt sau --
 python tools/flaky_report.py reports/run_1.xml reports/run_2.xml        # các file JUnit có sẵn
 ```
 
@@ -605,9 +662,9 @@ Nguyên nhân gốc thường gặp và cách sửa trong code này:
 Tìm nhanh (PowerShell; trong Git Bash dùng `grep -rnE`):
 
 ```powershell
-Select-String -Path tests\*.py, pages\*.py -Pattern 'wait_for_timeout|time\.sleep'   # chờ cố định
-Select-String -Path tests\*.py, pages\*.py -Pattern 'force=True'                     # click cưỡng ép
-Select-String -Path tests\*.py -Pattern ':nth-child|nth=|\.nth\('                     # selector theo vị trí
+Get-ChildItem -Recurse TestSuites, Pages -Filter *.py | Select-String -Pattern 'wait_for_timeout|time\.sleep'   # chờ cố định
+Get-ChildItem -Recurse TestSuites, Pages -Filter *.py | Select-String -Pattern 'force=True'                     # click cưỡng ép
+Get-ChildItem -Recurse TestSuites -Filter *.py | Select-String -Pattern ':nth-child|nth=|\.nth\('                     # selector theo vị trí
 ```
 
 | Quy tắc | Lý do |
@@ -615,14 +672,14 @@ Select-String -Path tests\*.py -Pattern ':nth-child|nth=|\.nth\('               
 | Không `wait_for_timeout(` / `time.sleep(` | Chờ cố định vừa chậm vừa vẫn chập chờn |
 | Không `force=True` | Che mất phần tử mà người dùng không bấm được |
 | Không selector theo vị trí trong test | Hỏng khi bố cục thay đổi |
-| Không CSS/XPath trực tiếp trong test | Locator thuộc về `pages/` |
+| Không CSS/XPath trực tiếp trong test | Locator thuộc về `Pages/` |
 | Test nào cũng có marker mức rủi ro (`critical`, `high`, `medium`) và đúng một marker yêu cầu | Giữ cho `pytest -m critical` và `pytest -m <yêu cầu>` đầy đủ |
 
 #### B4. Tiêu chí bảo trì (checklist)
 
 - [ ] Yêu cầu REQ-01 … REQ-06 nào cũng có test: `pytest -m <yêu cầu> --collect-only -q`
 - [ ] Test đọc như yêu cầu: thao tác và kiểm tra qua page object, không có URL hay locator trong test
-- [ ] Không locator nào nằm ngoài `pages/`; giá trị test nằm trong `dataset/`, không nằm trong test
+- [ ] Không locator nào nằm ngoài `Pages/`; giá trị test nằm trong `Inputs/`, không nằm trong test
 - [ ] Test nào cũng có docstring, `# Test data`, rồi chỉ các khối `with step(step_number, ...)`; method page nào cũng có docstring dưới banner `# Scope:` (review)
 - [ ] Không chờ cố định, không `force=True` (các lệnh tìm ở B3 không ra kết quả)
 - [ ] 0 test chập chờn qua 3 lần chạy liên tiếp (B2)

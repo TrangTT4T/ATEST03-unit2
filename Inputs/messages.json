@@ -1,0 +1,15 @@
+{
+  "login": {
+    "no_match": "Epic sadface: Username and password do not match any user in this service",
+    "locked_out": "Epic sadface: Sorry, this user has been locked out.",
+    "username_required": "Epic sadface: Username is required",
+    "password_required": "Epic sadface: Password is required",
+    "not_logged_in": "Epic sadface: You can only access '/inventory.html' when you are logged in."
+  },
+  "checkout": {
+    "first_name_required": "Error: First Name is required",
+    "last_name_required": "Error: Last Name is required",
+    "postal_code_required": "Error: Postal Code is required",
+    "order_complete": "Thank you for your order!"
+  }
+}

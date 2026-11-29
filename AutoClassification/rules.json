@@ -1,0 +1,71 @@
+{
+  "_comment": "Checked in order: the first rule whose outcome and pattern match a test decides its category. Patterns are Python regular expressions, matched against the failure message and its details. 'Element not found': Playwright waited for a locator that never resolved to an element (an expect() on an element that exists but shows a wrong value is a product defect).",
+  "rules": [
+    {
+      "category": "Known defect",
+      "outcomes": [
+        "xfailed"
+      ],
+      "pattern": "Finding",
+      "action": "Tracked finding: no action until the shop is fixed, then remove the xfail marker"
+    },
+    {
+      "category": "Set-up or test data",
+      "outcomes": [
+        "failed",
+        "error",
+        "skipped"
+      ],
+      "pattern": "TestDataError|ConfigError|in \\.env|No test data file|No message '",
+      "action": "Fix the set-up: .env, config/ENV_CONFIG.json or a file in Inputs/"
+    },
+    {
+      "category": "Login did not hold",
+      "outcomes": [
+        "failed",
+        "error"
+      ],
+      "pattern": "LoginStateError|the login did not hold",
+      "action": "Check the saved login (cookie expiry, account locked); rerun"
+    },
+    {
+      "category": "Browser or environment",
+      "outcomes": [
+        "failed",
+        "error"
+      ],
+      "pattern": "net::ERR_|ECONNREFUSED|Target page, context or browser has been closed|Browser closed|Connection closed",
+      "action": "Environment problem: check the network or the browser, then rerun"
+    },
+    {
+      "category": "Element not found",
+      "outcomes": [
+        "failed",
+        "error"
+      ],
+      "pattern": "element\\(s\\) not found|strict mode violation|is not supported: '|^(?![\\s\\S]*locator resolved to)[\\s\\S]*waiting for locator",
+      "action": "A locator no longer matches or the element is missing: open the trace, fix Pages/ or raise a bug"
+    },
+    {
+      "category": "Timeout",
+      "outcomes": [
+        "failed",
+        "error"
+      ],
+      "pattern": "Timeout \\d+ms exceeded|timed out",
+      "action": "Slow page or a wait on the wrong condition: open the trace (Actions tab, durations)"
+    },
+    {
+      "category": "Product defect",
+      "outcomes": [
+        "failed"
+      ],
+      "pattern": "AssertionError|assert ",
+      "action": "The shop showed a wrong value: raise a bug with the trace, screenshot and failed step"
+    }
+  ],
+  "fallback": {
+    "category": "Unclassified",
+    "action": "Read the error and add a rule to AutoClassification/rules.json"
+  }
+}
