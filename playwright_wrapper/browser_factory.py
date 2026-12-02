@@ -2,18 +2,18 @@
 
 pytest-playwright gives every test one context and one page. A test that needs a second one - a
 second account to compare with, or an emulated phone - asks the factory; every context it opens
-gets the environment's options and timeouts, and close_all() closes them after the test.
+gets the configured options and timeouts, and close_all() closes them after the test.
 """
 from playwright.sync_api import Browser, Page, Playwright
 
-from playwright_wrapper.env_config import EnvConfig
+from playwright_wrapper.run_config import RunConfig
 
 
 class BrowserFactory:
-    def __init__(self, browser: Browser, playwright: Playwright, env: EnvConfig, base_url: str):
+    def __init__(self, browser: Browser, playwright: Playwright, config: RunConfig, base_url: str):
         self.browser = browser
         self.playwright = playwright
-        self.env = env
+        self.config = config
         self.base_url = base_url
         self._contexts = []
 
@@ -27,7 +27,7 @@ class BrowserFactory:
         :param device: a name of playwright.devices, e.g. "iPhone 13" (screen, touch, user agent, scale)
         :return: the page; its context is closed by close_all()
         """
-        options = dict(self.env.context_options)
+        options = dict(self.config.context_options)
         if device:
             options = {key: value for key, value in self.playwright.devices[device].items()
                        if key != "default_browser_type"}  # the device's screen, in the browser of this run
@@ -38,8 +38,8 @@ class BrowserFactory:
 
     def apply_timeouts(self, context):
         """Give ``context`` the environment's action and navigation timeouts."""
-        context.set_default_timeout(self.env.action_timeout_ms)
-        context.set_default_navigation_timeout(self.env.navigation_timeout_ms)
+        context.set_default_timeout(self.config.action_timeout_ms)
+        context.set_default_navigation_timeout(self.config.navigation_timeout_ms)
 
     def close_all(self):
         """Close every context this factory opened."""

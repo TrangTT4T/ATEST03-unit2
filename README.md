@@ -14,11 +14,11 @@ The repository is laid out like a company test framework: tests, pages, the fram
 
 ```text
 ATEST03-unit2/
-├── conftest.py                  # root: --env, --account, env_config, base_url, browser_factory; loads the fixture modules
+├── conftest.py                  # root: --account, run_config, base_url, browser_factory; loads the fixture modules
 ├── pytest.ini                   # tracing, reports, markers (--strict-markers); testpaths = TestSuites
 ├── requirements.txt
 ├── .env.example                 # the demo account variables; copy to .env (git ignores .env: never pushed)
-├── config/ENV_CONFIG.json       # environments: base URL, viewport, locale, timeouts (--env)
+├── config/CONFIG.json           # run settings: base URL, viewport, locale, timeouts
 ├── Inputs/                      # test data, one JSON file per area: TestData.read("<area>")
 │   ├── products.json  login.json  catalog.json  cart.json  checkout.json
 │   └── messages.json            #   every error/confirmation text of the shop, by key (ErrorMsgValidator)
@@ -28,7 +28,7 @@ ATEST03-unit2/
 ├── playwright_wrapper/          # the framework core
 │   ├── base_page.py             #   BasePage: find/click/type/select/download/screenshot, waits, @retry on page loads
 │   ├── element_finder.py        #   ElementFinder: locator string -> Playwright selector
-│   ├── env_config.py            #   EnvConfig: one environment of config/ENV_CONFIG.json
+│   ├── run_config.py            #   RunConfig: the settings of config/CONFIG.json
 │   └── browser_factory.py       #   BrowserFactory: extra contexts (another account, a phone)
 ├── utilities/
 │   ├── pytest_fixture/          #   data_fixtures.py, login_fixtures.py, page_fixtures.py
@@ -120,7 +120,7 @@ Locators are plain XPath strings that describe the element — mostly Swag Labs'
 
 | Utility | Use | Why |
 | --- | --- | --- |
-| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env <name>` (one environment today: `production`) | base URL, viewport, locale and timeouts per environment |
+| `RunConfig` + `config/CONFIG.json` | `pytest` (`--base-url` overrides the address) | base URL, viewport, locale and timeouts of the one site under test |
 | `CredentialsManager` | `.env` → the demo accounts | the only place that reads accounts; never in a pushed file |
 | `LoginStrategy` | the login form once per session, then the saved cookie | 39 tests start logged in without the form; renewed after 9 minutes (Swag Labs' cookie lasts 10) |
 | `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(locator, "login.locked_out")` | a reworded message changes one file |

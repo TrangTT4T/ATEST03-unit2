@@ -18,11 +18,11 @@ Nội dung: Day 5 – Kiến trúc · Day 6 – Tracing, đăng nhập, song son
 
 ```text
 ATEST03-unit2/
-├── conftest.py                  # gốc: --env, --account, env_config, base_url, browser_factory; nạp các module fixture
+├── conftest.py                  # gốc: --account, run_config, base_url, browser_factory; nạp các module fixture
 ├── pytest.ini                   # tracing, báo cáo, marker (--strict-markers); testpaths = TestSuites
 ├── requirements.txt
 ├── .env.example                 # tên biến tài khoản demo; chép thành .env (git bỏ qua)
-├── config/ENV_CONFIG.json       # môi trường: base URL, viewport, locale, timeout (--env)
+├── config/CONFIG.json           # cấu hình chạy: base URL, viewport, locale, timeout
 ├── Inputs/                      # dữ liệu test, mỗi khu vực một file JSON: TestData.read("<khu vực>")
 │   ├── products.json  login.json  catalog.json  cart.json  checkout.json
 │   └── messages.json            #   mọi thông báo lỗi/xác nhận của shop, theo key (ErrorMsgValidator)
@@ -32,7 +32,7 @@ ATEST03-unit2/
 ├── playwright_wrapper/          # lõi của framework
 │   ├── base_page.py             #   BasePage: tìm/click/gõ/chọn/tải file/chụp màn hình, chờ, @retry khi mở trang
 │   ├── element_finder.py        #   ElementFinder: locator string -> selector Playwright
-│   ├── env_config.py            #   EnvConfig: một môi trường trong config/ENV_CONFIG.json
+│   ├── run_config.py            #   RunConfig: cấu hình trong config/CONFIG.json
 │   └── browser_factory.py       #   BrowserFactory: context phụ (tài khoản khác, điện thoại) theo cấu hình môi trường
 ├── utilities/
 │   ├── pytest_fixture/          #   data_fixtures.py, login_fixtures.py, page_fixtures.py
@@ -95,9 +95,9 @@ Repo được tổ chức như một framework test ở công ty: test, page, l�
 | --- | --- | --- | --- |
 | Test | `TestSuites/<Khu vực>/` | các class test kế thừa `BaseTest` / `LoggedInTest` (`TestSuites/test_setup.py`) | — |
 | Page object | `Pages/<Khu vực>/`, `Pages/CommonPages/` | mỗi trang hoặc phần dùng chung (header, menu bên) một class; locator ở cuối | `self.shop.cart`, `self.shop.header` … |
-| Lõi framework | `playwright_wrapper/` | `BasePage`, `ElementFinder`, `EnvConfig`, `BrowserFactory` | thông qua page và fixture |
+| Lõi framework | `playwright_wrapper/` | `BasePage`, `ElementFinder`, `RunConfig`, `BrowserFactory` | thông qua page và fixture |
 | Tiện ích | `utilities/` | fixture (`pytest_fixture/`), báo cáo, `SoftAssert`, `ErrorMsgValidator`, `LoginStrategy`, `CredentialsManager`, `TestData`, `@retry`, exception, enum | `self.soft`, `self.messages`, `TestData.read(...)` |
-| Dữ liệu và cấu hình | `Inputs/`, `config/`, `.env` | dữ liệu test, thông báo, môi trường, tài khoản | `self.products`, `--env`, `--account` |
+| Dữ liệu và cấu hình | `Inputs/`, `config/`, `.env` | dữ liệu test, thông báo, cấu hình chạy, tài khoản | `self.products`, `--account` |
 | Công cụ | `AutoClassification/`, `tools/` | phân loại lỗi, báo cáo test chập chờn | sau một lần chạy |
 
 `BaseTest` dùng một fixture autouse để gắn sẵn những gì test nào cũng cần trước bước đầu tiên; `LoggedInTest` còn đăng nhập shop bằng cookie đã lưu:
@@ -121,7 +121,7 @@ class LoggedInTest(BaseTest):
 
 | Tiện ích | Ví dụ | Vì sao |
 | --- | --- | --- |
-| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env <name>` (hiện chỉ có `production`) | base URL, viewport, locale và ba loại timeout theo từng môi trường; tên sai thì bị từ chối kèm danh sách |
+| `RunConfig` + `config/CONFIG.json` | `pytest` (`--base-url` ghi đè địa chỉ) | base URL, viewport, locale và ba loại timeout của site duy nhất đang test; thiếu giá trị nào thì báo đúng tên |
 | `CredentialsManager` | `.env` → `swag_accounts[Account.VISUAL]` | nơi duy nhất đọc tài khoản; thiếu biến thì test bị bỏ qua kèm tên biến cần điền |
 | `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(self.shop.login.error_message, "login.locked_out")` | shop đổi câu chữ thì chỉ sửa một file, không sửa từng test |
 | `SoftAssert` | `self.soft.equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | test biên lai PDF báo đủ mọi trường sai trong một lần |
@@ -203,12 +203,12 @@ Không method nào trả về page để gọi nối tiếp: gọi method rồi 
 
 ### 4. Fixture (`conftest.py` + `utilities/pytest_fixture/`)
 
-`conftest.py` ở gốc giữ các tuỳ chọn (`--env`, `--account`) và các fixture về môi trường, rồi nạp mỗi nhóm fixture từ một module riêng qua `pytest_plugins`:
+`conftest.py` ở gốc giữ tuỳ chọn `--account` và các fixture cấu hình, rồi nạp mỗi nhóm fixture từ một module riêng qua `pytest_plugins`:
 
 | Fixture | Module | Scope | Thay cho phần nào ở Unit 1 | Làm gì |
 | --- | --- | --- | --- | --- |
 | `browser`, `context`, `page` | pytest-playwright | session / test / test | `before_scenario` + `after_scenario` | pytest-playwright cung cấp |
-| `env_config`, `base_url`, `browser_context_args` | `conftest.py` | session | userdata trong `behave.ini` | Môi trường của `--env`: base URL, viewport, locale, timeout |
+| `run_config`, `base_url`, `browser_context_args` | `conftest.py` | session | userdata trong `behave.ini` | config/CONFIG.json: base URL, viewport, locale, timeout |
 | `browser_factory` | `conftest.py` | test | `_make_driver()` | Context phụ (tài khoản khác, điện thoại), đóng sau test |
 | `products`, `checkout_information` | `data_fixtures.py` | session / test | `before_all` đọc JSON | `Inputs/products.json`; khách hàng Faker |
 | `credentials`, `swag_accounts`, `shopper`, `accounts` | `data_fixtures.py` | session / test | — | Tài khoản từ `.env` (`CredentialsManager`), tài khoản `--account`, các lần đăng nhập trong `Inputs/login.json` |
@@ -511,7 +511,7 @@ Buổi lab tự động hoá các ưu tiên theo rủi ro trên Playwright: 50 t
 | `tools/flaky_report.py` | Báo cáo test chập chờn qua N lần chạy (Day 8) |
 | `AutoClassification/` | Phân loại lỗi của một lần chạy: rules.json + CSV (Day 8) |
 | `TestSuites/test_setup.py` | `BaseTest` / `LoggedInTest`: những gì test nào cũng có trên `self` |
-| `config/ENV_CONFIG.json` | Các môi trường cho `--env` |
+| `config/CONFIG.json` | Cấu hình chạy: base URL, viewport, locale, timeout |
 | `allure/categories.json` | Phân loại lỗi của báo cáo Allure |
 | `Pages/` | Page Object, mỗi trang của shop một class |
 | `Inputs/` | Dữ liệu test, mỗi khu vực một file |

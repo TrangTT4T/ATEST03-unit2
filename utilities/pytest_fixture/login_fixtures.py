@@ -13,9 +13,9 @@ AUTH_DIR = Path(__file__).resolve().parents[2] / ".auth"  # saved login states (
 
 
 @pytest.fixture(scope="session")
-def login_strategy(browser, env_config, base_url) -> LoginStrategy:
+def login_strategy(browser, run_config, base_url) -> LoginStrategy:
     """One LoginStrategy per session (per xdist worker): it remembers the saved login states."""
-    return LoginStrategy(browser, env_config.context_options, base_url, AUTH_DIR)
+    return LoginStrategy(browser, run_config.context_options, base_url, AUTH_DIR)
 
 
 @pytest.fixture

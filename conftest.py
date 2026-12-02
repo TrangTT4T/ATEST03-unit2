@@ -1,7 +1,6 @@
-"""Root conftest: command-line options, the environment, and the fixture modules of the framework.
+"""Root conftest: command-line options, the run settings, and the fixture modules of the framework.
 
-    pytest                              # environment "production", account standard-user
-    pytest --env <name>                 # another environment of config/ENV_CONFIG.json, once added
+    pytest                              # account standard-user
     pytest --account problem-user       # the logged-in tests as another demo account
 
 Fixture modules (pytest_plugins below), one per concern, like utilities/pytest_fixture/ at work:
@@ -10,15 +9,13 @@ Fixture modules (pytest_plugins below), one per concern, like utilities/pytest_f
   utilities/pytest_fixture/page_fixtures.py    shop, logged_in_shop, phone_shop, open_shop_as
   utilities/Reporting/report_hooks.py          Allure categories/environment/evidence, step
 
-Here: env_config, base_url, browser_context_args, browser_factory and the environment's timeouts.
+Here: run_config, base_url, browser_context_args, browser_factory and the timeouts of config/CONFIG.json.
 """
-import os
-
 import pytest
 from playwright.sync_api import expect
 
 from playwright_wrapper.browser_factory import BrowserFactory
-from playwright_wrapper.env_config import EnvConfig
+from playwright_wrapper.run_config import RunConfig
 from utilities.enum.account import Account
 
 pytest_plugins = [
@@ -30,50 +27,48 @@ pytest_plugins = [
 
 
 def pytest_addoption(parser):
-    """--env: the environment of config/ENV_CONFIG.json; --account: the demo account of the logged-in tests."""
-    parser.addoption("--env", default=os.getenv("ENV"), choices=EnvConfig.names(),
-                     help="environment of config/ENV_CONFIG.json (default: its 'default'; also the ENV variable)")
+    """--account: the demo account of the logged-in tests."""
     parser.addoption("--account", default=Account.STANDARD.value, choices=[account.value for account in Account],
                      help="Swag Labs demo account for the logged-in tests (default: standard-user)")
 
 
 def pytest_report_header(config):
-    """Show the environment and the account at the top of the run."""
-    env = EnvConfig(config.getoption("--env"))
-    return f"Environment: {env.name} ({env.base_url}); account for the logged-in tests: {config.getoption('--account')}"
+    """Show the shop and the account at the top of the run."""
+    base_url = config.getoption("base_url") or RunConfig().base_url
+    return f"Shop: {base_url}; account for the logged-in tests: {config.getoption('--account')}"
 
 
 @pytest.fixture(scope="session")
-def env_config(pytestconfig) -> EnvConfig:
-    """The settings of the environment of this run (config/ENV_CONFIG.json, --env)."""
-    return EnvConfig(pytestconfig.getoption("--env"))
+def run_config() -> RunConfig:
+    """The settings of this run (config/CONFIG.json)."""
+    return RunConfig()
 
 
 @pytest.fixture(scope="session")
-def base_url(pytestconfig, env_config) -> str:
-    """The shop's address: --base-url when given, otherwise the environment's."""
-    return pytestconfig.getoption("base_url") or env_config.base_url
+def base_url(pytestconfig, run_config) -> str:
+    """The shop's address: --base-url when given, otherwise config/CONFIG.json's."""
+    return pytestconfig.getoption("base_url") or run_config.base_url
 
 
 @pytest.fixture(scope="session")
-def browser_context_args(browser_context_args, env_config):
-    """Every test's context: the environment's viewport and locale; own cookies, own cart (localStorage)."""
-    return {**browser_context_args, **env_config.context_options}
+def browser_context_args(browser_context_args, run_config):
+    """Every test's context: the configured viewport and locale; own cookies, own cart (localStorage)."""
+    return {**browser_context_args, **run_config.context_options}
 
 
 @pytest.fixture(autouse=True)
-def apply_environment_timeouts(request, env_config):
-    """The environment's timeouts: expect() retries, and a browser test's actions and page loads."""
-    expect.set_options(timeout=env_config.expect_timeout_ms)
+def apply_timeouts(request, run_config):
+    """The configured timeouts: expect() retries, and a browser test's actions and page loads."""
+    expect.set_options(timeout=run_config.expect_timeout_ms)
     if "page" in request.fixturenames:
         context = request.getfixturevalue("page").context
-        context.set_default_timeout(env_config.action_timeout_ms)
-        context.set_default_navigation_timeout(env_config.navigation_timeout_ms)
+        context.set_default_timeout(run_config.action_timeout_ms)
+        context.set_default_navigation_timeout(run_config.navigation_timeout_ms)
 
 
 @pytest.fixture
-def browser_factory(browser, playwright, env_config, base_url):
+def browser_factory(browser, playwright, run_config, base_url):
     """Extra contexts for one test (another account, an emulated phone); closed after the test."""
-    factory = BrowserFactory(browser, playwright, env_config, base_url)
+    factory = BrowserFactory(browser, playwright, run_config, base_url)
     yield factory
     factory.close_all()

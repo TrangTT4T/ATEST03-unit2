@@ -17,7 +17,7 @@ from pathlib import Path
 import allure
 import pytest
 
-from playwright_wrapper.env_config import EnvConfig
+from playwright_wrapper.run_config import RunConfig
 from utilities.Reporting.steps import Steps
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -34,10 +34,8 @@ def pytest_configure(config):
         shutil.rmtree(ALLURE_RESULTS, ignore_errors=True)
         ALLURE_RESULTS.mkdir(parents=True, exist_ok=True)
         shutil.copy(ROOT / "allure" / "categories.json", ALLURE_RESULTS / "categories.json")
-        env = EnvConfig(config.getoption("--env"))
         environment = {
-            "Environment": env.name,
-            "Base.URL": config.getoption("base_url") or env.base_url,
+            "Base.URL": config.getoption("base_url") or RunConfig().base_url,
             "Browsers": ", ".join(config.getoption("browser") or ["chromium"]),
             "Account": config.getoption("--account"),
             "Python": platform.python_version(),

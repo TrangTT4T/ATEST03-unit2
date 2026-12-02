@@ -10,7 +10,7 @@ class FrameworkError(Exception):
 
 
 class ConfigError(FrameworkError):
-    """config/ENV_CONFIG.json is missing a value, or --env names an environment it does not have."""
+    """config/CONFIG.json is missing a value."""
 
 
 class TestDataError(FrameworkError):

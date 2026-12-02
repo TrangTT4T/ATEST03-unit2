@@ -18,11 +18,11 @@ Contents: Day 5 – Architecture · Day 6 – Tracing, auth, parallel · Day 7 �
 
 ```text
 ATEST03-unit2/
-├── conftest.py                  # root: --env, --account, env_config, base_url, browser_factory; loads the fixture modules
+├── conftest.py                  # root: --account, run_config, base_url, browser_factory; loads the fixture modules
 ├── pytest.ini                   # tracing, reports, markers (--strict-markers); testpaths = TestSuites
 ├── requirements.txt
 ├── .env.example                 # the demo account variables; copy to .env (git ignores it)
-├── config/ENV_CONFIG.json       # environments: base URL, viewport, locale, timeouts (--env)
+├── config/CONFIG.json           # run settings: base URL, viewport, locale, timeouts
 ├── Inputs/                      # test data, one JSON file per area: TestData.read("<area>")
 │   ├── products.json  login.json  catalog.json  cart.json  checkout.json
 │   └── messages.json            #   every error/confirmation text of the shop, by key (ErrorMsgValidator)
@@ -32,7 +32,7 @@ ATEST03-unit2/
 ├── playwright_wrapper/          # the framework core
 │   ├── base_page.py             #   BasePage: find/click/type/select/download/screenshot, waits, @retry on page loads
 │   ├── element_finder.py        #   ElementFinder: locator string -> Playwright selector
-│   ├── env_config.py            #   EnvConfig: one environment of config/ENV_CONFIG.json
+│   ├── run_config.py            #   RunConfig: the settings of config/CONFIG.json
 │   └── browser_factory.py       #   BrowserFactory: extra contexts (another account, a phone) with the env's settings
 ├── utilities/
 │   ├── pytest_fixture/          #   data_fixtures.py, login_fixtures.py, page_fixtures.py
@@ -95,9 +95,9 @@ The repository is laid out like a company test framework: tests, pages, the fram
 | --- | --- | --- | --- |
 | Tests | `TestSuites/<Area>/` | test classes on `BaseTest` / `LoggedInTest` (`TestSuites/test_setup.py`) | — |
 | Page objects | `Pages/<Area>/`, `Pages/CommonPages/` | one class per page or shared part (header, side menu); locators at the bottom | `self.shop.cart`, `self.shop.header` … |
-| Framework core | `playwright_wrapper/` | `BasePage`, `ElementFinder`, `EnvConfig`, `BrowserFactory` | through the pages and fixtures |
+| Framework core | `playwright_wrapper/` | `BasePage`, `ElementFinder`, `RunConfig`, `BrowserFactory` | through the pages and fixtures |
 | Utilities | `utilities/` | fixtures (`pytest_fixture/`), reporting, `SoftAssert`, `ErrorMsgValidator`, `LoginStrategy`, `CredentialsManager`, `TestData`, `@retry`, exceptions, enums | `self.soft`, `self.messages`, `TestData.read(...)` |
-| Data and settings | `Inputs/`, `config/`, `.env` | test data, messages, environments, accounts | `self.products`, `--env`, `--account` |
+| Data and settings | `Inputs/`, `config/`, `.env` | test data, messages, run settings, accounts | `self.products`, `--account` |
 | Tools | `AutoClassification/`, `tools/` | failure classification, flaky report | after a run |
 
 `BaseTest` binds, through an autouse fixture, what every test needs before its first step; `LoggedInTest` also logs the shop in with the saved cookie:
@@ -121,7 +121,7 @@ class LoggedInTest(BaseTest):
 
 | Utility | Example | Why |
 | --- | --- | --- |
-| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env <name>` (one environment today: `production`) | base URL, viewport, locale and the three timeouts per environment; a wrong name is refused with the list |
+| `RunConfig` + `config/CONFIG.json` | `pytest` (`--base-url` overrides the address) | base URL, viewport, locale and the three timeouts of the one site under test; a missing value is reported by name |
 | `CredentialsManager` | `.env` → `swag_accounts[Account.VISUAL]` | the only place that reads accounts; a missing variable skips the test with the names to set |
 | `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(self.shop.login.error_message, "login.locked_out")` | a reworded message changes one file, not every test |
 | `SoftAssert` | `self.soft.equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | the PDF receipt test reports every wrong field at once |
@@ -203,12 +203,12 @@ No method returns the page for chaining: call a method, then use the page, on tw
 
 ### 4. Fixtures (`conftest.py` + `utilities/pytest_fixture/`)
 
-The root `conftest.py` holds the options (`--env`, `--account`) and the environment fixtures, and loads one fixture module per concern through `pytest_plugins`:
+The root `conftest.py` holds the `--account` option and the settings fixtures, and loads one fixture module per concern through `pytest_plugins`:
 
 | Fixture | Module | Scope | Replaces in Unit 1 | Does |
 | --- | --- | --- | --- | --- |
 | `browser`, `context`, `page` | pytest-playwright | session / test / test | `before_scenario` + `after_scenario` | Provided by pytest-playwright |
-| `env_config`, `base_url`, `browser_context_args` | `conftest.py` | session | `behave.ini` userdata | The environment of `--env`: base URL, viewport, locale, timeouts |
+| `run_config`, `base_url`, `browser_context_args` | `conftest.py` | session | `behave.ini` userdata | config/CONFIG.json: base URL, viewport, locale, timeouts |
 | `browser_factory` | `conftest.py` | test | `_make_driver()` | Extra contexts (another account, a phone), closed after the test |
 | `products`, `checkout_information` | `data_fixtures.py` | session / test | `before_all` loading JSON | `Inputs/products.json`; a Faker customer |
 | `credentials`, `swag_accounts`, `shopper`, `accounts` | `data_fixtures.py` | session / test | — | Accounts from `.env` (`CredentialsManager`), the `--account` user, the logins of `Inputs/login.json` |
@@ -511,7 +511,7 @@ The lab automates the risk priorities on Playwright: 50 tests, all in the defaul
 | `tools/flaky_report.py` | Flaky-test report over N runs (Day 8) |
 | `AutoClassification/` | Failure classification of a run: rules.json + CSV (Day 8) |
 | `TestSuites/test_setup.py` | `BaseTest` / `LoggedInTest`: what every test gets on `self` |
-| `config/ENV_CONFIG.json` | Environments for `--env` |
+| `config/CONFIG.json` | Run settings: base URL, viewport, locale, timeouts |
 | `allure/categories.json` | Failure categories of the Allure report |
 | `Pages/` | Page Objects, one per page of the shop |
 | `Inputs/` | Test data, one file per area |
