@@ -121,7 +121,7 @@ class LoggedInTest(BaseTest):
 
 | Utility | Example | Why |
 | --- | --- | --- |
-| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env local` | base URL, viewport, locale and the three timeouts per environment; a wrong name is refused with the list |
+| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env <name>` (one environment today: `production`) | base URL, viewport, locale and the three timeouts per environment; a wrong name is refused with the list |
 | `CredentialsManager` | `.env` → `swag_accounts[Account.VISUAL]` | the only place that reads accounts; a missing variable skips the test with the names to set |
 | `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(self.shop.login.error_message, "login.locked_out")` | a reworded message changes one file, not every test |
 | `SoftAssert` | `self.soft.equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | the PDF receipt test reports every wrong field at once |

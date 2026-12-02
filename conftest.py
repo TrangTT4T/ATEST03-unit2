@@ -1,7 +1,7 @@
 """Root conftest: command-line options, the environment, and the fixture modules of the framework.
 
     pytest                              # environment "production", account standard-user
-    pytest --env local                  # another environment of config/ENV_CONFIG.json
+    pytest --env <name>                 # another environment of config/ENV_CONFIG.json, once added
     pytest --account problem-user       # the logged-in tests as another demo account
 
 Fixture modules (pytest_plugins below), one per concern, like utilities/pytest_fixture/ at work:

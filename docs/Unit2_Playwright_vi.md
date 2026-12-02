@@ -121,7 +121,7 @@ class LoggedInTest(BaseTest):
 
 | Tiện ích | Ví dụ | Vì sao |
 | --- | --- | --- |
-| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env local` | base URL, viewport, locale và ba loại timeout theo từng môi trường; tên sai thì bị từ chối kèm danh sách |
+| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env <name>` (hiện chỉ có `production`) | base URL, viewport, locale và ba loại timeout theo từng môi trường; tên sai thì bị từ chối kèm danh sách |
 | `CredentialsManager` | `.env` → `swag_accounts[Account.VISUAL]` | nơi duy nhất đọc tài khoản; thiếu biến thì test bị bỏ qua kèm tên biến cần điền |
 | `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(self.shop.login.error_message, "login.locked_out")` | shop đổi câu chữ thì chỉ sửa một file, không sửa từng test |
 | `SoftAssert` | `self.soft.equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | test biên lai PDF báo đủ mọi trường sai trong một lần |

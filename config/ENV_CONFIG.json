@@ -9,15 +9,6 @@
       "action_timeout_ms": 10000,
       "navigation_timeout_ms": 30000,
       "expect_timeout_ms": 5000
-    },
-    "local": {
-      "description": "Swag Labs built and served on this machine (github.com/saucelabs/sample-app-web: npm start)",
-      "base_url": "http://localhost:3000",
-      "locale": "en-US",
-      "viewport": {"width": 1366, "height": 900},
-      "action_timeout_ms": 5000,
-      "navigation_timeout_ms": 15000,
-      "expect_timeout_ms": 5000
     }
   }
 }

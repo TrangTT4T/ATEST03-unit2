@@ -1,7 +1,7 @@
 """EnvConfig: the settings of one test environment, read from config/ENV_CONFIG.json.
 
     pytest                      # the default environment of the file ("production")
-    pytest --env local          # another one; also the ENV variable: ENV=local pytest
+    pytest --env <name>         # another one, once added; also the ENV variable: ENV=<name> pytest
 
 Each environment gives the base URL, locale, viewport and the three Playwright timeouts (an action,
 a navigation, an expect() retry). Adding an environment is adding a block to the JSON file.

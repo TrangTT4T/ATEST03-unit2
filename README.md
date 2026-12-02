@@ -73,7 +73,6 @@ pytest -m critical                   # every Critical-risk test
 pytest -m add_to_cart                # every test of one requirement
 pytest TestSuites/Checkout           # one area
 pytest -n auto                       # parallel
-pytest --env local                   # another environment of config/ENV_CONFIG.json
 pytest --account problem-user        # the same suite as another demo account (see below)
 pytest --browser firefox --browser webkit   # other browsers (playwright install firefox webkit)
 python tools/flaky_report.py --runs 3       # stable / failing / flaky tests over 3 runs
@@ -121,7 +120,7 @@ Locators are plain XPath strings that describe the element — mostly Swag Labs'
 
 | Utility | Use | Why |
 | --- | --- | --- |
-| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env local` | base URL, viewport, locale and timeouts per environment |
+| `EnvConfig` + `config/ENV_CONFIG.json` | `pytest --env <name>` (one environment today: `production`) | base URL, viewport, locale and timeouts per environment |
 | `CredentialsManager` | `.env` → the demo accounts | the only place that reads accounts; never in a pushed file |
 | `LoginStrategy` | the login form once per session, then the saved cookie | 39 tests start logged in without the form; renewed after 9 minutes (Swag Labs' cookie lasts 10) |
 | `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(locator, "login.locked_out")` | a reworded message changes one file |
