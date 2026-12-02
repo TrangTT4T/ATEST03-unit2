@@ -3,7 +3,6 @@ from playwright.sync_api import Locator
 
 from playwright_wrapper.base_page import BasePage
 from utilities.converters.money_converter import MoneyConverter
-from utilities.Exceptions.framework_exceptions import LoginStateError
 
 
 class InventoryPage(BasePage):
@@ -13,18 +12,18 @@ class InventoryPage(BasePage):
     # Product list methods
     # Scope: Products page > Product cards
     ############################################################################
-    def verify_products_page_is_open(self):
+    def wait_for_products_page(self):
         """Fail with a clear message when the products page is not shown (e.g. an expired login cookie)."""
         if not self.is_element_visible(self._product_names, timeout=5):
-            raise LoginStateError(f"The products page is not open (now {self.page.url}): the login did not hold")
+            raise RuntimeError(f"The products page is not open (now {self.page.url}): the login did not hold")
 
     def get_product_names(self) -> list[str]:
         """The names of the listed products, in the order shown."""
-        return self.get_texts(self._product_names)
+        return self.get_all_texts(self._product_names)
 
     def get_product_prices(self) -> list[float]:
         """The prices of the listed products, in the order shown, e.g. [29.99, 9.99, ...]."""
-        return [MoneyConverter.to_float(price) for price in self.get_texts(self._product_prices)]
+        return [MoneyConverter.to_float(price) for price in self.get_all_texts(self._product_prices)]
 
     def product_card(self, product_name: str) -> Locator:
         """The card of one product: name, description, price and its Add to cart / Remove button."""

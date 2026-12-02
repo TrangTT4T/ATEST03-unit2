@@ -14,9 +14,9 @@ import shutil
 from importlib.metadata import version
 from pathlib import Path
 
-import allure
 import pytest
 
+import allure
 from playwright_wrapper.run_config import RunConfig
 from utilities.Reporting.steps import Steps
 

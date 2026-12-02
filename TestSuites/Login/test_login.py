@@ -12,7 +12,7 @@ from TestSuites.test_setup import BaseTest, LoggedInTest
 from utilities.TestDataUtil.test_data import TestData
 
 pytestmark = [pytest.mark.high, pytest.mark.secure_login]
-LOGIN = TestData.read("login")
+LOGIN = TestData.read_input_file("login")
 
 
 class TestLogin(BaseTest):
@@ -25,7 +25,7 @@ class TestLogin(BaseTest):
             self.shop.login.open_page()
         step_number += 1
         with self.step(step_number, f"Log in as {shopper['username']}"):
-            self.shop.login.login(shopper["username"], shopper["password"])
+            self.shop.login.log_in(shopper["username"], shopper["password"])
         step_number += 1
         with self.step(step_number, f"Verify the products page lists the {len(self.products)} products"):
             expect(page).to_have_url(re.compile(r"/inventory\.html$"))
@@ -46,10 +46,10 @@ class TestLogin(BaseTest):
             self.shop.login.open_page()
         step_number += 1
         with self.step(step_number, f"Log in as {case['account']} (username {account['username']!r})"):
-            self.shop.login.login(account["username"], account["password"])
+            self.shop.login.log_in(account["username"], account["password"])
         step_number += 1
         with self.step(step_number, f"Verify the error {case['error']!r} and that the products page is not opened"):
-            self.messages.verify(self.shop.login.error_message, case["error"])
+            self.messages.expect_message(self.shop.login.error_message, case["error"])
             expect(page).not_to_have_url(re.compile(r"/inventory\.html"))
 
     @pytest.mark.regression
@@ -63,7 +63,7 @@ class TestLogin(BaseTest):
         step_number += 1
         with self.step(step_number, "Verify the login form says a login is needed"):
             expect(self.shop.login.login_button).to_be_visible()
-            self.messages.verify(self.shop.login.error_message, "login.not_logged_in")
+            self.messages.expect_message(self.shop.login.error_message, "login.not_logged_in")
 
 
 class TestLogout(LoggedInTest):
@@ -73,7 +73,7 @@ class TestLogout(LoggedInTest):
         # Execution steps
         step_number = 1
         with self.step(step_number, "Log out from the side menu"):
-            self.shop.menu.logout()
+            self.shop.menu.log_out()
         step_number += 1
         with self.step(step_number, "Verify the login form is shown"):
             expect(self.shop.login.login_button).to_be_visible()
@@ -82,4 +82,4 @@ class TestLogout(LoggedInTest):
             self.shop.inventory.open_page()
         step_number += 1
         with self.step(step_number, "Verify the shop asks for a login"):
-            self.messages.verify(self.shop.login.error_message, "login.not_logged_in")
+            self.messages.expect_message(self.shop.login.error_message, "login.not_logged_in")

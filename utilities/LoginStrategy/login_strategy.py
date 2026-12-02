@@ -33,10 +33,10 @@ class LoginStrategy:
     # Login methods
     # Scope: Login page > form login, saved login state, cookie reuse
     ############################################################################
-    def login_with_form(self, login_page: LoginPage, credentials: dict):
+    def log_in_with_form(self, login_page: LoginPage, credentials: dict):
         """Open the login page, log in through the form and wait for the products page."""
         login_page.open_page()
-        login_page.login_and_wait_for_products(credentials["username"], credentials["password"])
+        login_page.log_in_and_wait_for_products_page(credentials["username"], credentials["password"])
 
     def saved_state_file(self, credentials: dict) -> Path:
         """The saved login of ``credentials``: logged in through the form only when no fresh file exists."""
@@ -45,7 +45,7 @@ class LoginStrategy:
         if saved is None or time.monotonic() - saved[1] > self.MAX_AGE_SECONDS:
             path = self.auth_dir / f"{username}_{os.getpid()}.json"  # one file per xdist worker
             context = self.browser.new_context(**self.context_options, base_url=self.base_url)
-            self.login_with_form(LoginPage(context.new_page()), credentials)
+            self.log_in_with_form(LoginPage(context.new_page()), credentials)
             self.auth_dir.mkdir(exist_ok=True)
             context.storage_state(path=str(path))
             context.close()
@@ -53,11 +53,11 @@ class LoginStrategy:
             self._saved[username] = (path, time.monotonic())
         return self._saved[username][0]
 
-    def use_saved_login(self, inventory_page: InventoryPage, state_file: Path):
+    def log_in_with_saved_state(self, inventory_page: InventoryPage, state_file: Path):
         """Log the page's context in with the saved cookie and open the products page (no login form).
 
-        :raises LoginStateError: when the products page does not open (the cookie did not hold)
+        :raises RuntimeError: when the products page does not open (the cookie did not hold)
         """
         inventory_page.add_login_cookies(state_file)
         inventory_page.open_page()
-        inventory_page.verify_products_page_is_open()
+        inventory_page.wait_for_products_page()

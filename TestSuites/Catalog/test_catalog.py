@@ -12,8 +12,8 @@ from utilities.enum.sort_option import SortOption
 from utilities.TestDataUtil.test_data import TestData
 
 pytestmark = [pytest.mark.regression]
-PRODUCTS = TestData.read("products")["products"]
-CATALOG = TestData.read("catalog")
+PRODUCTS = TestData.read_input_file("products")["products"]
+CATALOG = TestData.read_input_file("catalog")
 
 
 class TestCatalog(LoggedInTest):

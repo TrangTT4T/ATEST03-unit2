@@ -9,7 +9,7 @@ area of the page, at the bottom of each class (the same layout as Unit 1):
     _product_card = "//*[@data-test='inventory-item'][.//*[normalize-space()='{}']]"   # .format(name)
 
 Swag Labs marks its elements with ``data-test`` attributes (made for test automation), so most
-locators read ``//*[@data-test='...']``. ``ElementFinder.by_locator()`` (playwright_wrapper/element_finder.py) turns a
+locators read ``//*[@data-test='...']``. ``ElementFinder.to_playwright_selector()`` (playwright_wrapper/element_finder.py) turns a
 locator into a Playwright selector: plain XPath by default, or "id=...", "name=...", "css=...".
 
 Pages never call ``self.page.locator`` or ``goto`` themselves: they call the BasePage methods, which
@@ -102,9 +102,9 @@ class BasePage:
         :param locator: XPath locator
         :return: a Playwright Locator for all matches
         """
-        return self.page.locator(self._finder.by_locator(locator))
+        return self.page.locator(self._finder.to_playwright_selector(locator))
 
-    def get_texts(self, locator: str) -> list[str]:
+    def get_all_texts(self, locator: str) -> list[str]:
         """The visible text of every element matching ``locator``, in page order.
 
         :param locator: XPath locator, e.g. the name of every product card

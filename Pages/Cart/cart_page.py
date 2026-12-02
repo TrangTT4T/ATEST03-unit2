@@ -15,7 +15,7 @@ class CartPage(BasePage):
         Waits for the cart list first: the address changes to /cart.html a moment before the list is drawn.
         """
         self.find_element(self._cart_list).wait_for(state="visible")
-        return self.get_texts(self._item_names)
+        return self.get_all_texts(self._item_names)
 
     def get_product_price(self, product_name: str) -> str:
         """The price shown in the cart line of ``product_name``, e.g. "$29.99"."""

@@ -23,7 +23,7 @@ ATEST03-unit2/
 ├── requirements.txt
 ├── .env.example                 # tên biến tài khoản demo; chép thành .env (git bỏ qua)
 ├── config/CONFIG.json           # cấu hình chạy: base URL, viewport, locale, timeout
-├── Inputs/                      # dữ liệu test, mỗi khu vực một file JSON: TestData.read("<khu vực>")
+├── Inputs/                      # dữ liệu test, mỗi khu vực một file JSON: TestData.read_input_file("<khu vực>")
 │   ├── products.json  login.json  catalog.json  cart.json  checkout.json
 │   └── messages.json            #   mọi thông báo lỗi/xác nhận của shop, theo key (ErrorMsgValidator)
 ├── Pages/                       # Page Object theo khu vực, mỗi file một class, locator XPath ở cuối class
@@ -42,7 +42,7 @@ ATEST03-unit2/
 │   ├── LoginStrategy/           #   LoginStrategy: đăng nhập qua form, lưu phiên, dùng lại cookie
 │   ├── Setting/                 #   CredentialsManager: tài khoản demo từ .env
 │   ├── TestDataUtil/            #   TestData: Inputs/*.json + dữ liệu Faker
-│   ├── Decorators/  Exceptions/  enum/  converters/   # @retry, lỗi của framework, Account/SortOption, MoneyConverter
+│   ├── Decorators/  enum/  converters/   # @retry, Account/SortOption, MoneyConverter
 │   ├── DocumentUtil/            #   PdfReceipt: đọc PDF đơn hàng thành từng trường (pypdf)
 │   └── Visual/                  #   VisualComparison: so hai ảnh chụp từng pixel (Pillow)
 ├── TestSuites/
@@ -78,7 +78,7 @@ Unit 2 giữ cách làm của Unit 1 (yêu cầu, rủi ro, file dữ liệu, pa
 | --- | --- | --- |
 | Các scenario `*.feature` | Mỗi scenario là một test pytest trong `TestSuites/<Khu vực>/test_<khu_vực>.py`; bảng Examples thành `@pytest.mark.parametrize` trên file dữ liệu | Viết lại thành test thuần |
 | Tag yêu cầu `@add_to_cart` … | Marker `@pytest.mark.add_to_cart` …, khai báo trong `pytest.ini` | Kế thừa |
-| `Inputs/*.json` | Mỗi khu vực một file JSON, đọc bằng `TestData.read("<khu vực>")` | Kế thừa |
+| `Inputs/*.json` | Mỗi khu vực một file JSON, đọc bằng `TestData.read_input_file("<khu vực>")` | Kế thừa |
 | Tag `@critical`, `@smoke`, `@negative` | Marker cùng tên: `pytest -m smoke`; khu vực là file: `pytest TestSuites/Cart/test_cart.py` | Kế thừa |
 | Page Object, locator XPath ở cuối class, `ElementFinder.by_locator` | Cùng bố cục; `Locator` của Playwright thay `WebElement` | Chuyển sang |
 | Hook trong `environment.py` | Fixture trong `conftest.py` | Thay thế |
@@ -96,7 +96,7 @@ Repo được tổ chức như một framework test ở công ty: test, page, l�
 | Test | `TestSuites/<Khu vực>/` | các class test kế thừa `BaseTest` / `LoggedInTest` (`TestSuites/test_setup.py`) | — |
 | Page object | `Pages/<Khu vực>/`, `Pages/CommonPages/` | mỗi trang hoặc phần dùng chung (header, menu bên) một class; locator ở cuối | `self.shop.cart`, `self.shop.header` … |
 | Lõi framework | `playwright_wrapper/` | `BasePage`, `ElementFinder`, `RunConfig`, `BrowserFactory` | thông qua page và fixture |
-| Tiện ích | `utilities/` | fixture (`pytest_fixture/`), báo cáo, `SoftAssert`, `ErrorMsgValidator`, `LoginStrategy`, `CredentialsManager`, `TestData`, `@retry`, exception, enum | `self.soft`, `self.messages`, `TestData.read(...)` |
+| Tiện ích | `utilities/` | fixture (`pytest_fixture/`), báo cáo, `SoftAssert`, `ErrorMsgValidator`, `LoginStrategy`, `CredentialsManager`, `TestData`, `@retry`, exception, enum | `self.soft`, `self.messages`, `TestData.read_input_file(...)` |
 | Dữ liệu và cấu hình | `Inputs/`, `config/`, `.env` | dữ liệu test, thông báo, cấu hình chạy, tài khoản | `self.products`, `--account` |
 | Công cụ | `AutoClassification/`, `tools/` | phân loại lỗi, báo cáo test chập chờn | sau một lần chạy |
 
@@ -123,11 +123,11 @@ class LoggedInTest(BaseTest):
 | --- | --- | --- |
 | `RunConfig` + `config/CONFIG.json` | `pytest` (`--base-url` ghi đè địa chỉ) | base URL, viewport, locale và ba loại timeout của site duy nhất đang test; thiếu giá trị nào thì báo đúng tên |
 | `CredentialsManager` | `.env` → `swag_accounts[Account.VISUAL]` | nơi duy nhất đọc tài khoản; thiếu biến thì test bị bỏ qua kèm tên biến cần điền |
-| `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(self.shop.login.error_message, "login.locked_out")` | shop đổi câu chữ thì chỉ sửa một file, không sửa từng test |
-| `SoftAssert` | `self.soft.equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | test biên lai PDF báo đủ mọi trường sai trong một lần |
+| `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.expect_message(self.shop.login.error_message, "login.locked_out")` | shop đổi câu chữ thì chỉ sửa một file, không sửa từng test |
+| `SoftAssert` | `self.soft.check_equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | test biên lai PDF báo đủ mọi trường sai trong một lần |
 | `@retry` | `@retry(times=2, on=(PlaywrightTimeoutError,))` trên `BasePage.open_page` | lần mở trang bị timeout được thử lại một lần (có ghi log); assertion không bao giờ được thử lại |
 | `Account`, `SortOption` (enum) | `SortOption("Price (low to high)").sorts_by_price` | không có chuỗi "thần bí"; test sắp xếp tự suy ra thứ tự mong đợi từ lựa chọn |
-| Exception | `TestDataError`, `ConfigError`, `LoginStateError` | lỗi ở phần chuẩn bị nói rõ nguyên nhân và không bao giờ bị tính là lỗi sản phẩm |
+| Lỗi chuẩn bị | exception có sẵn `FileNotFoundError`, `LookupError`, `KeyError`, `RuntimeError` kèm thông báo rõ | lỗi ở phần chuẩn bị nói rõ nguyên nhân và không bao giờ bị tính là lỗi sản phẩm |
 
 ### 2. Kiến trúc Playwright
 
@@ -174,7 +174,7 @@ Locator là chuỗi XPath mô tả phần tử, gom dưới một dòng comment 
     _checkout_button = "//*[@data-test='checkout']"
 ```
 
-`ElementFinder.by_locator()` (`playwright_wrapper/element_finder.py`, cùng các prefix như Unit 1) đổi locator thành selector của Playwright:
+`ElementFinder.to_playwright_selector()` (`playwright_wrapper/element_finder.py`, cùng các prefix như Unit 1) đổi locator thành selector của Playwright:
 
 | Locator | Selector Playwright |
 | --- | --- |
@@ -220,7 +220,7 @@ Phần lớn các fixture này test không tự gọi: `BaseTest` / `LoggedInTes
 
 ### 4b. Dữ liệu test (`Inputs/`) và dữ liệu sinh ngẫu nhiên (Faker)
 
-Test không tự chứa giá trị: mỗi khu vực một file JSON, đọc bằng `TestData.read("<khu vực>")`, và test có parametrize chạy một lần cho mỗi ca. Thêm ca mới là thêm một dòng trong file, không phải viết code mới.
+Test không tự chứa giá trị: mỗi khu vực một file JSON, đọc bằng `TestData.read_input_file("<khu vực>")`, và test có parametrize chạy một lần cho mỗi ca. Thêm ca mới là thêm một dòng trong file, không phải viết code mới.
 
 | File | Chứa | Dùng ở |
 | --- | --- | --- |
@@ -232,7 +232,7 @@ Test không tự chứa giá trị: mỗi khu vực một file JSON, đọc bằ
 | `messages.json` | mọi thông báo lỗi và xác nhận của shop, theo key (`login.locked_out`, `checkout.first_name_required` …) | `ErrorMsgValidator` |
 
 ```python
-CART = TestData.read("cart")
+CART = TestData.read_input_file("cart")
 
 class TestAddToCart(LoggedInTest):
     @pytest.mark.parametrize("case", CART["add"], ids=[case["id"] for case in CART["add"]])
@@ -242,7 +242,7 @@ class TestAddToCart(LoggedInTest):
 
 Dữ liệu tài khoản không bao giờ nằm trong file được đẩy lên GitHub. Tài khoản demo của Swag Labs (ghi trên trang đăng nhập) nằm trong `.env`, git bỏ qua file này; `.env.example` chỉ có tên biến. Mọi dữ liệu khác do Faker tạo mới cho mỗi test: username không tồn tại, mật khẩu sai, khách hàng khi checkout.
 
-Những gì page và test dùng chung nằm trong `playwright_wrapper/` và `utilities/` (mục 1b): `ElementFinder.by_locator()` (prefix lạ thì báo `ValueError`), `TestData.read(area)` (thiếu file thì báo `TestDataError` kèm danh sách khu vực), `MoneyConverter.to_float("$1,120.00")` → 1120.0, và dữ liệu Faker `TestData.random_checkout_information()`, `random_unregistered_login()`, `random_password()`.
+Những gì page và test dùng chung nằm trong `playwright_wrapper/` và `utilities/` (mục 1b): `ElementFinder.to_playwright_selector()` (prefix lạ thì báo `ValueError`), `TestData.read_input_file(area)` (thiếu file thì báo `FileNotFoundError` kèm danh sách khu vực), `MoneyConverter.to_float("$1,120.00")` → 1120.0, và dữ liệu Faker `TestData.random_customer()`, `random_unregistered_login()`, `random_password()`.
 
 ### 5. Assertion
 
@@ -423,16 +423,16 @@ def saved_state_file(self, credentials: dict) -> Path:
     if saved is None or time.monotonic() - saved[1] > self.MAX_AGE_SECONDS:      # 9 minutes
         path = self.auth_dir / f"{username}_{os.getpid()}.json"                  # one file per xdist worker
         context = self.browser.new_context(**self.context_options, base_url=self.base_url)
-        self.login_with_form(LoginPage(context.new_page()), credentials)
+        self.log_in_with_form(LoginPage(context.new_page()), credentials)
         context.storage_state(path=str(path))
         context.close()
         self._saved[username] = (path, time.monotonic())
     return self._saved[username][0]
 
-def use_saved_login(self, inventory_page: InventoryPage, state_file: Path):
+def log_in_with_saved_state(self, inventory_page: InventoryPage, state_file: Path):
     inventory_page.add_login_cookies(state_file)     # only the cookie: every test still has an empty cart
     inventory_page.open_page()
-    inventory_page.verify_products_page_is_open()    # LoginStateError when the cookie did not hold
+    inventory_page.wait_for_products_page()    # RuntimeError when the cookie did not hold
 ```
 
 | Kiểm tra (chạy tuần tự) | Kết quả |
@@ -609,8 +609,8 @@ python AutoClassification/auto_classify.py          # tóm tắt + reports/auto_
 | Nhóm (rules.json, theo thứ tự) | Khớp khi | Việc cần làm |
 | --- | --- | --- |
 | Known defect | xfail có chữ "Finding" | chưa cần làm gì tới khi shop sửa |
-| Set-up or test data | `TestDataError`, `ConfigError`, thiếu giá trị trong `.env` | sửa `.env`, `config/` hoặc `Inputs/` |
-| Login did not hold | `LoginStateError` | kiểm tra phiên đăng nhập đã lưu, chạy lại |
+| Set-up or test data | thiếu file dữ liệu, thông báo hay cấu hình, thiếu giá trị trong `.env` | sửa `.env`, `config/` hoặc `Inputs/` |
+| Login did not hold | "the login did not hold" | kiểm tra phiên đăng nhập đã lưu, chạy lại |
 | Browser or environment | `net::ERR_`, `ECONNREFUSED`, trình duyệt bị đóng | kiểm tra mạng/trình duyệt, chạy lại |
 | Element not found | Playwright chờ một locator mà không tìm thấy phần tử nào | mở trace, sửa `Pages/` hoặc báo bug |
 | Timeout | `Timeout …ms exceeded`, "timed out" | trang chậm hoặc chờ sai điều kiện: xem trace, tab Actions |

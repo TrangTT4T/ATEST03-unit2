@@ -35,7 +35,7 @@ def shop(page: Page) -> SimpleNamespace:
 @pytest.fixture
 def logged_in_shop(shop, login_strategy, saved_login_state) -> SimpleNamespace:
     """``shop``, logged in as the --account user WITHOUT the login form (saved cookie), on the products page."""
-    login_strategy.use_saved_login(shop.inventory, saved_login_state)
+    login_strategy.log_in_with_saved_state(shop.inventory, saved_login_state)
     return shop
 
 
@@ -44,7 +44,7 @@ def phone_shop(browser_factory, login_strategy, saved_login_state) -> SimpleName
     """``shop`` in a context that emulates an iPhone 13 (390x844, touch, mobile user agent, scale 3),
     logged in with the saved cookie, on the products page."""
     account_shop = make_shop(browser_factory.new_page(device=PHONE))
-    login_strategy.use_saved_login(account_shop.inventory, saved_login_state)
+    login_strategy.log_in_with_saved_state(account_shop.inventory, saved_login_state)
     return account_shop
 
 
@@ -56,7 +56,7 @@ def open_shop_as(browser_factory, login_strategy, swag_accounts):
         if account not in swag_accounts:
             pytest.skip(f"Set the username of {account} in .env (see .env.example)")
         account_shop = make_shop(browser_factory.new_page())
-        login_strategy.login_with_form(account_shop.login, swag_accounts[account])
-        account_shop.inventory.verify_products_page_is_open()
+        login_strategy.log_in_with_form(account_shop.login, swag_accounts[account])
+        account_shop.inventory.wait_for_products_page()
         return account_shop
     return open_shop

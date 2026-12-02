@@ -27,7 +27,7 @@ class ElementFinder:
     # Element finder methods
     # Scope: BasePage > locator string -> Playwright selector
     ############################################################################
-    def by_locator(self, locator: str) -> str:
+    def to_playwright_selector(self, locator: str) -> str:
         """The Playwright selector for ``locator``.
 
         "//*[@id='cart']" -> "xpath=//*[@id='cart']";  "id=cart" or "id:cart" -> "id=cart"

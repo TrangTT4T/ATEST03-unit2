@@ -1,7 +1,7 @@
 """TestData: the test data of each area (Inputs/<area>.json) and data made up at run time (Faker).
 
-    TestData.read("cart")["add"]           # the add cases of Inputs/cart.json
-    TestData.random_checkout_information() # a new customer for the checkout form
+    TestData.read_input_file("cart")["add"]           # the add cases of Inputs/cart.json
+    TestData.random_customer() # a new customer for the checkout form
 
 No account data is written in a file: logins come from .env (CredentialsManager) or are made up here.
 """
@@ -11,7 +11,6 @@ from pathlib import Path
 
 from faker import Faker
 
-from utilities.Exceptions.framework_exceptions import TestDataError
 
 INPUTS = Path(__file__).resolve().parents[2] / "Inputs"
 
@@ -25,15 +24,15 @@ class TestData:
     # Scope: Inputs/ > one JSON file per area
     ############################################################################
     @staticmethod
-    def read(area: str) -> dict:
-        """The data of one area: Inputs/<area>.json, e.g. read("cart").
+    def read_input_file(area: str) -> dict:
+        """The data of one area: Inputs/<area>.json, e.g. read_input_file("cart").
 
-        :raises TestDataError: naming the file and the areas that exist
+        :raises FileNotFoundError: naming the file and the areas that exist
         """
         path = INPUTS / f"{area}.json"
         if not path.exists():
             areas = sorted(p.stem for p in INPUTS.glob("*.json"))
-            raise TestDataError(f"No test data file {path.name} in Inputs/; the areas are: {areas}")
+            raise FileNotFoundError(f"No test data file {path.name} in Inputs/; the areas are: {areas}")
         return json.loads(path.read_text(encoding="utf-8"))
 
     ############################################################################
@@ -41,7 +40,7 @@ class TestData:
     # Scope: Login and checkout tests > data made up at run time
     ############################################################################
     @staticmethod
-    def random_checkout_information() -> dict:
+    def random_customer() -> dict:
         """A made-up customer for the checkout form: first_name, last_name, postal_code."""
         return {
             "first_name": TestData._faker.first_name(),

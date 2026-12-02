@@ -11,16 +11,16 @@ class CheckoutInformationPage(BasePage):
     # Information form methods
     # Scope: Checkout: Your Information > form
     ############################################################################
-    def fill_information(self, first_name: str, last_name: str, postal_code: str):
+    def fill_customer_information(self, first_name: str, last_name: str, postal_code: str):
         """Type the three fields (an empty string leaves a field empty) and click Continue."""
         self.type_text(self._first_name, first_name)
         self.type_text(self._last_name, last_name)
         self.type_text(self._postal_code, postal_code)
         self.click_element(self._continue_button)
 
-    def fill_information_and_continue(self, first_name: str, last_name: str, postal_code: str):
+    def fill_customer_information_and_continue(self, first_name: str, last_name: str, postal_code: str):
         """Fill the form and wait for the overview page: for tests that only need to get past it."""
-        self.fill_information(first_name, last_name, postal_code)
+        self.fill_customer_information(first_name, last_name, postal_code)
         self.wait_until_url_contains("/checkout-step-two.html")
 
     @property

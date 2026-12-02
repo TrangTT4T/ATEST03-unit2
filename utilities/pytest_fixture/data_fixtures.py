@@ -17,7 +17,7 @@ from utilities.TestDataUtil.test_data import TestData
 @pytest.fixture(scope="session")
 def products() -> dict:
     """Every product by name, from Inputs/products.json (id, price, description)."""
-    return TestData.read("products")["products"]
+    return TestData.read_input_file("products")["products"]
 
 
 @pytest.fixture(scope="session")
@@ -61,4 +61,4 @@ def accounts(swag_accounts) -> dict:
 @pytest.fixture
 def checkout_information() -> dict:
     """A made-up customer for the checkout form (Faker): first_name, last_name, postal_code."""
-    return TestData.random_checkout_information()
+    return TestData.random_customer()

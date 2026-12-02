@@ -40,11 +40,11 @@ class TestPhone(BaseTest):
         step_number += 1
         with self.step(step_number, "Check out with the customer's details"):
             phone_shop.cart.click_checkout()
-            phone_shop.checkout_information.fill_information_and_continue(
+            phone_shop.checkout_information.fill_customer_information_and_continue(
                 customer["first_name"], customer["last_name"], customer["postal_code"])
         step_number += 1
         with self.step(step_number, "Finish the order"):
             phone_shop.checkout_overview.click_finish()
         step_number += 1
         with self.step(step_number, "Verify the order is confirmed"):
-            self.messages.verify(phone_shop.checkout_complete.complete_header, "checkout.order_complete")
+            self.messages.expect_message(phone_shop.checkout_complete.confirmation_message, "checkout.order_complete")

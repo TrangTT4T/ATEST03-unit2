@@ -7,7 +7,7 @@ class SideMenu(BasePage):
     # Menu methods
     # Scope: Every page after login > Side menu (Logout, Reset App State)
     ############################################################################
-    def logout(self):
+    def log_out(self):
         """Open the side menu, click Logout and wait for the login page."""
         self.click_element(self._menu_button)
         self.click_element(self._logout_link)

@@ -11,15 +11,15 @@ class LoginPage(BasePage):
     # Login methods
     # Scope: Login page > Login form
     ############################################################################
-    def login(self, username: str, password: str):
+    def log_in(self, username: str, password: str):
         """Fill in username and password and click Login (the password is logged as ***)."""
         self.type_text(self._username, username)
         self.type_text(self._password, password, secret=True)
         self.click_element(self._login_button)
 
-    def login_and_wait_for_products(self, username: str, password: str):
+    def log_in_and_wait_for_products_page(self, username: str, password: str):
         """Log in and wait for the products page: for tests that only need to be logged in."""
-        self.login(username, password)
+        self.log_in(username, password)
         self.wait_until_url_contains("/inventory.html")
 
     @property

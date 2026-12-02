@@ -16,7 +16,7 @@
         "error",
         "skipped"
       ],
-      "pattern": "TestDataError|ConfigError|in \\.env|No test data file|No message '",
+      "pattern": "misses \\[|in \\.env|No test data file|No message '",
       "action": "Fix the set-up: .env, config/ENV_CONFIG.json or a file in Inputs/"
     },
     {
@@ -25,7 +25,7 @@
         "failed",
         "error"
       ],
-      "pattern": "LoginStateError|the login did not hold",
+      "pattern": "the login did not hold",
       "action": "Check the saved login (cookie expiry, account locked); rerun"
     },
     {

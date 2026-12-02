@@ -14,7 +14,7 @@ class CheckoutOverviewPage(BasePage):
     def get_product_names(self) -> list[str]:
         """The names of the products in the order, in the order shown (waits for the list to be drawn)."""
         self.find_element(self._cart_list).wait_for(state="visible")
-        return self.get_texts(self._item_names)
+        return self.get_all_texts(self._item_names)
 
     @property
     def item_total(self) -> Locator:

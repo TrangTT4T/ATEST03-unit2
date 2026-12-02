@@ -23,7 +23,7 @@ ATEST03-unit2/
 ├── requirements.txt
 ├── .env.example                 # the demo account variables; copy to .env (git ignores it)
 ├── config/CONFIG.json           # run settings: base URL, viewport, locale, timeouts
-├── Inputs/                      # test data, one JSON file per area: TestData.read("<area>")
+├── Inputs/                      # test data, one JSON file per area: TestData.read_input_file("<area>")
 │   ├── products.json  login.json  catalog.json  cart.json  checkout.json
 │   └── messages.json            #   every error/confirmation text of the shop, by key (ErrorMsgValidator)
 ├── Pages/                       # Page Objects by area, one class per file, XPath locators at the bottom
@@ -42,7 +42,7 @@ ATEST03-unit2/
 │   ├── LoginStrategy/           #   LoginStrategy: form login, saved login state, cookie reuse
 │   ├── Setting/                 #   CredentialsManager: the demo accounts from .env
 │   ├── TestDataUtil/            #   TestData: Inputs/*.json + Faker data
-│   ├── Decorators/  Exceptions/  enum/  converters/   # @retry, framework errors, Account/SortOption, MoneyConverter
+│   ├── Decorators/  enum/  converters/   # @retry, Account/SortOption, MoneyConverter
 │   ├── DocumentUtil/            #   PdfReceipt: the order PDF read into fields (pypdf)
 │   └── Visual/                  #   VisualComparison: two screenshots, pixel by pixel (Pillow)
 ├── TestSuites/
@@ -78,7 +78,7 @@ Unit 2 keeps the working method of Unit 1 (requirements, risks, data files, page
 | --- | --- | --- |
 | `*.feature` scenarios | One pytest test per scenario in `TestSuites/<Area>/test_<area>.py`; Examples tables become `@pytest.mark.parametrize` over a data file | Rewritten as plain tests |
 | Requirement tags `@add_to_cart` … | Markers `@pytest.mark.add_to_cart` …, declared in `pytest.ini` | Inherited |
-| `Inputs/*.json` | One JSON file per area, read with `TestData.read("<area>")` | Inherited |
+| `Inputs/*.json` | One JSON file per area, read with `TestData.read_input_file("<area>")` | Inherited |
 | Tags `@critical`, `@smoke`, `@negative` | Same names as pytest markers: `pytest -m smoke`; the area is the file: `pytest TestSuites/Cart/test_cart.py` | Inherited |
 | Page Objects, plain XPath locators at the bottom, `ElementFinder.by_locator` | Same layout; Playwright `Locator` instead of `WebElement` | Ported |
 | `environment.py` hooks | `conftest.py` fixtures | Replaced |
@@ -96,7 +96,7 @@ The repository is laid out like a company test framework: tests, pages, the fram
 | Tests | `TestSuites/<Area>/` | test classes on `BaseTest` / `LoggedInTest` (`TestSuites/test_setup.py`) | — |
 | Page objects | `Pages/<Area>/`, `Pages/CommonPages/` | one class per page or shared part (header, side menu); locators at the bottom | `self.shop.cart`, `self.shop.header` … |
 | Framework core | `playwright_wrapper/` | `BasePage`, `ElementFinder`, `RunConfig`, `BrowserFactory` | through the pages and fixtures |
-| Utilities | `utilities/` | fixtures (`pytest_fixture/`), reporting, `SoftAssert`, `ErrorMsgValidator`, `LoginStrategy`, `CredentialsManager`, `TestData`, `@retry`, exceptions, enums | `self.soft`, `self.messages`, `TestData.read(...)` |
+| Utilities | `utilities/` | fixtures (`pytest_fixture/`), reporting, `SoftAssert`, `ErrorMsgValidator`, `LoginStrategy`, `CredentialsManager`, `TestData`, `@retry`, exceptions, enums | `self.soft`, `self.messages`, `TestData.read_input_file(...)` |
 | Data and settings | `Inputs/`, `config/`, `.env` | test data, messages, run settings, accounts | `self.products`, `--account` |
 | Tools | `AutoClassification/`, `tools/` | failure classification, flaky report | after a run |
 
@@ -123,11 +123,11 @@ class LoggedInTest(BaseTest):
 | --- | --- | --- |
 | `RunConfig` + `config/CONFIG.json` | `pytest` (`--base-url` overrides the address) | base URL, viewport, locale and the three timeouts of the one site under test; a missing value is reported by name |
 | `CredentialsManager` | `.env` → `swag_accounts[Account.VISUAL]` | the only place that reads accounts; a missing variable skips the test with the names to set |
-| `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(self.shop.login.error_message, "login.locked_out")` | a reworded message changes one file, not every test |
-| `SoftAssert` | `self.soft.equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | the PDF receipt test reports every wrong field at once |
+| `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.expect_message(self.shop.login.error_message, "login.locked_out")` | a reworded message changes one file, not every test |
+| `SoftAssert` | `self.soft.check_equal(receipt.postal_code, "12345", "postal code")` … `self.soft.assert_all()` | the PDF receipt test reports every wrong field at once |
 | `@retry` | `@retry(times=2, on=(PlaywrightTimeoutError,))` on `BasePage.open_page` | a page load that timed out once is tried again (logged); assertions are never retried |
 | `Account`, `SortOption` (enums) | `SortOption("Price (low to high)").sorts_by_price` | no magic strings; the sort test derives the expected order from the option |
-| Exceptions | `TestDataError`, `ConfigError`, `LoginStateError` | a set-up problem names its cause and is never counted as a product defect |
+| Set-up errors | built-in `FileNotFoundError`, `LookupError`, `KeyError`, `RuntimeError` with clear messages | a set-up problem names its cause and is never counted as a product defect |
 
 ### 2. Playwright architecture
 
@@ -174,7 +174,7 @@ Locators are plain XPath strings that describe the element, grouped under a comm
     _checkout_button = "//*[@data-test='checkout']"
 ```
 
-`ElementFinder.by_locator()` (`playwright_wrapper/element_finder.py`, the same prefixes as Unit 1) turns a locator into a Playwright selector:
+`ElementFinder.to_playwright_selector()` (`playwright_wrapper/element_finder.py`, the same prefixes as Unit 1) turns a locator into a Playwright selector:
 
 | Locator | Playwright selector |
 | --- | --- |
@@ -220,7 +220,7 @@ Tests do not ask for most of these themselves: `BaseTest` / `LoggedInTest` (sect
 
 ### 4b. Test data (`Inputs/`) and random data (Faker)
 
-Tests hold no values of their own: they read one JSON file per area through `TestData.read("<area>")`, and a parametrized test runs once per case. A new case is a new line in the file, not new code.
+Tests hold no values of their own: they read one JSON file per area through `TestData.read_input_file("<area>")`, and a parametrized test runs once per case. A new case is a new line in the file, not new code.
 
 | File | Holds | Used by |
 | --- | --- | --- |
@@ -232,7 +232,7 @@ Tests hold no values of their own: they read one JSON file per area through `Tes
 | `messages.json` | every error and confirmation text of the shop, by key (`login.locked_out`, `checkout.first_name_required` …) | `ErrorMsgValidator` |
 
 ```python
-CART = TestData.read("cart")
+CART = TestData.read_input_file("cart")
 
 class TestAddToCart(LoggedInTest):
     @pytest.mark.parametrize("case", CART["add"], ids=[case["id"] for case in CART["add"]])
@@ -242,7 +242,7 @@ class TestAddToCart(LoggedInTest):
 
 Account data is never written in a file that goes to GitHub. The Swag Labs demo accounts (listed on its login page) live in `.env`, which git ignores; `.env.example` has only the names of the variables. Everything else is made up by Faker for every test: an unknown username, a wrong password, the checkout customer.
 
-What pages and tests share lives in `playwright_wrapper/` and `utilities/` (section 1b): `ElementFinder.by_locator()` (an unknown prefix raises `ValueError`), `TestData.read(area)` (a missing file raises `TestDataError` listing the areas), `MoneyConverter.to_float("$1,120.00")` → 1120.0, and the Faker data `TestData.random_checkout_information()`, `random_unregistered_login()`, `random_password()`.
+What pages and tests share lives in `playwright_wrapper/` and `utilities/` (section 1b): `ElementFinder.to_playwright_selector()` (an unknown prefix raises `ValueError`), `TestData.read_input_file(area)` (a missing file raises `FileNotFoundError` listing the areas), `MoneyConverter.to_float("$1,120.00")` → 1120.0, and the Faker data `TestData.random_customer()`, `random_unregistered_login()`, `random_password()`.
 
 ### 5. Assertions
 
@@ -423,16 +423,16 @@ def saved_state_file(self, credentials: dict) -> Path:
     if saved is None or time.monotonic() - saved[1] > self.MAX_AGE_SECONDS:      # 9 minutes
         path = self.auth_dir / f"{username}_{os.getpid()}.json"                  # one file per xdist worker
         context = self.browser.new_context(**self.context_options, base_url=self.base_url)
-        self.login_with_form(LoginPage(context.new_page()), credentials)
+        self.log_in_with_form(LoginPage(context.new_page()), credentials)
         context.storage_state(path=str(path))
         context.close()
         self._saved[username] = (path, time.monotonic())
     return self._saved[username][0]
 
-def use_saved_login(self, inventory_page: InventoryPage, state_file: Path):
+def log_in_with_saved_state(self, inventory_page: InventoryPage, state_file: Path):
     inventory_page.add_login_cookies(state_file)     # only the cookie: every test still has an empty cart
     inventory_page.open_page()
-    inventory_page.verify_products_page_is_open()    # LoginStateError when the cookie did not hold
+    inventory_page.wait_for_products_page()    # RuntimeError when the cookie did not hold
 ```
 
 | Check (serial run) | Result |
@@ -609,8 +609,8 @@ python AutoClassification/auto_classify.py          # summary + reports/auto_cla
 | Category (rules.json, in order) | Matches | Action |
 | --- | --- | --- |
 | Known defect | xfail with "Finding" | none until the shop is fixed |
-| Set-up or test data | `TestDataError`, `ConfigError`, a missing `.env` value | fix `.env`, `config/` or `Inputs/` |
-| Login did not hold | `LoginStateError` | check the saved login, rerun |
+| Set-up or test data | a missing test data file, message or setting, a missing `.env` value | fix `.env`, `config/` or `Inputs/` |
+| Login did not hold | "the login did not hold" | check the saved login, rerun |
 | Browser or environment | `net::ERR_`, `ECONNREFUSED`, a closed browser | check network/browser, rerun |
 | Element not found | Playwright waited for a locator that never resolved | open the trace, fix `Pages/` or raise a bug |
 | Timeout | `Timeout …ms exceeded`, "timed out" | slow page or wrong wait: trace, Actions tab |

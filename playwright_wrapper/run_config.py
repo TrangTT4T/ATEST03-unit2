@@ -6,8 +6,6 @@ the three Playwright timeouts (an action, a navigation, an expect() retry).
 import json
 from pathlib import Path
 
-from utilities.Exceptions.framework_exceptions import ConfigError
-
 CONFIG_FILE = Path(__file__).resolve().parents[1] / "config" / "CONFIG.json"
 
 
@@ -17,12 +15,12 @@ class RunConfig:
     def __init__(self, config_file: Path = CONFIG_FILE):
         """Load the settings.
 
-        :raises ConfigError: the file misses a value
+        :raises KeyError: the file misses a value
         """
         settings = json.loads(Path(config_file).read_text(encoding="utf-8"))
         missing = [key for key in self.REQUIRED if key not in settings]
         if missing:
-            raise ConfigError(f"{Path(config_file).name} misses {missing}")
+            raise KeyError(f"{Path(config_file).name} misses {missing}")
         self.settings = settings
 
     ############################################################################

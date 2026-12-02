@@ -10,7 +10,7 @@ from TestSuites.test_setup import LoggedInTest
 from utilities.TestDataUtil.test_data import TestData
 
 pytestmark = pytest.mark.critical
-CART = TestData.read("cart")
+CART = TestData.read_input_file("cart")
 
 
 class TestAddToCart(LoggedInTest):

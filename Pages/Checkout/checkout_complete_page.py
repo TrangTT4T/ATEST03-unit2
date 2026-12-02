@@ -14,7 +14,7 @@ class CheckoutCompletePage(BasePage):
     # Scope: Checkout: Complete! > Confirmation, Generate PDF order
     ############################################################################
     @property
-    def complete_header(self) -> Locator:
+    def confirmation_message(self) -> Locator:
         """The confirmation heading, "Thank you for your order!"."""
         return self.find_element(self._complete_header)
 

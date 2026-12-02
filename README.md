@@ -19,7 +19,7 @@ ATEST03-unit2/
 ├── requirements.txt
 ├── .env.example                 # the demo account variables; copy to .env (git ignores .env: never pushed)
 ├── config/CONFIG.json           # run settings: base URL, viewport, locale, timeouts
-├── Inputs/                      # test data, one JSON file per area: TestData.read("<area>")
+├── Inputs/                      # test data, one JSON file per area: TestData.read_input_file("<area>")
 │   ├── products.json  login.json  catalog.json  cart.json  checkout.json
 │   └── messages.json            #   every error/confirmation text of the shop, by key (ErrorMsgValidator)
 ├── Pages/                       # Page Objects by area, one class per file, XPath locators at the bottom
@@ -38,7 +38,7 @@ ATEST03-unit2/
 │   ├── LoginStrategy/           #   LoginStrategy: form login, saved login state, cookie reuse
 │   ├── Setting/                 #   CredentialsManager: the demo accounts from .env
 │   ├── TestDataUtil/            #   TestData: Inputs/*.json + Faker data
-│   ├── Decorators/  Exceptions/  enum/  converters/   # @retry, framework errors, Account/SortOption, MoneyConverter
+│   ├── Decorators/  enum/  converters/   # @retry, Account/SortOption, MoneyConverter
 │   ├── DocumentUtil/            #   PdfReceipt (pypdf)
 │   └── Visual/                  #   VisualComparison (Pillow)
 ├── TestSuites/
@@ -114,7 +114,7 @@ class TestAddToCart(LoggedInTest):
 
 ## Page objects
 
-Locators are plain XPath strings that describe the element — mostly Swag Labs' `data-test` attributes (`"//*[@data-test='checkout']"`) — declared at the bottom of each page class under a comment naming the area of the page; a template uses `{}` and `.format()`. `ElementFinder.by_locator()` (the same prefixes as Unit 1, plus `testid=`) turns them into Playwright selectors. Pages never touch `self.page`: they call the `BasePage` methods, which log the action and turn a timeout into an error naming the action, the locator and the page. Parts shared by every page live in `Pages/CommonPages/` (`self.shop.header`, `self.shop.menu`). No method returns the page for chaining.
+Locators are plain XPath strings that describe the element — mostly Swag Labs' `data-test` attributes (`"//*[@data-test='checkout']"`) — declared at the bottom of each page class under a comment naming the area of the page; a template uses `{}` and `.format()`. `ElementFinder.to_playwright_selector()` (the same prefixes as Unit 1, plus `testid=`) turns them into Playwright selectors. Pages never touch `self.page`: they call the `BasePage` methods, which log the action and turn a timeout into an error naming the action, the locator and the page. Parts shared by every page live in `Pages/CommonPages/` (`self.shop.header`, `self.shop.menu`). No method returns the page for chaining.
 
 ## Utilities
 
@@ -123,11 +123,11 @@ Locators are plain XPath strings that describe the element — mostly Swag Labs'
 | `RunConfig` + `config/CONFIG.json` | `pytest` (`--base-url` overrides the address) | base URL, viewport, locale and timeouts of the one site under test |
 | `CredentialsManager` | `.env` → the demo accounts | the only place that reads accounts; never in a pushed file |
 | `LoginStrategy` | the login form once per session, then the saved cookie | 39 tests start logged in without the form; renewed after 9 minutes (Swag Labs' cookie lasts 10) |
-| `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.verify(locator, "login.locked_out")` | a reworded message changes one file |
-| `SoftAssert` | `self.soft.equal(...)` … `self.soft.assert_all()` | the PDF receipt test reports every wrong field at once |
+| `ErrorMsgValidator` + `Inputs/messages.json` | `self.messages.expect_message(locator, "login.locked_out")` | a reworded message changes one file |
+| `SoftAssert` | `self.soft.check_equal(...)` … `self.soft.assert_all()` | the PDF receipt test reports every wrong field at once |
 | `@retry` | on `BasePage.open_page` | a page load that timed out once is tried again; assertions are never retried |
 | Enums `Account`, `SortOption` | `SortOption("Price (low to high)").sorts_by_price` | no magic strings |
-| Exceptions `TestDataError`, `ConfigError`, `LoginStateError` | raised by the framework | a set-up problem names its cause and is not counted as a product defect |
+| Set-up errors (built-in `FileNotFoundError`, `LookupError`, `KeyError`, `RuntimeError`) | raised by the framework | a set-up problem names its cause; AutoClassification sorts it by its message, never as a product defect |
 | `PdfReceipt`, `VisualComparison` | the order PDF; screenshots pixel by pixel | the PDF receipt and visual tests |
 
 ## Reports and failure analysis

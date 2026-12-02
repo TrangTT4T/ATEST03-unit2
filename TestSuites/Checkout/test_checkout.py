@@ -14,7 +14,7 @@ from utilities.DocumentUtil.pdf_receipt import PdfReceipt
 from utilities.TestDataUtil.test_data import TestData
 
 pytestmark = [pytest.mark.critical, pytest.mark.checkout]
-CHECKOUT = TestData.read("checkout")
+CHECKOUT = TestData.read_input_file("checkout")
 
 
 class TestCheckout(LoggedInTest):
@@ -36,14 +36,14 @@ class TestCheckout(LoggedInTest):
             self.start_checkout(["Sauce Labs Backpack"])
         step_number += 1
         with self.step(step_number, f"Fill in {customer['first_name']} {customer['last_name']} and continue"):
-            self.shop.checkout_information.fill_information_and_continue(
+            self.shop.checkout_information.fill_customer_information_and_continue(
                 customer["first_name"], customer["last_name"], customer["postal_code"])
         step_number += 1
         with self.step(step_number, "Click Finish"):
             self.shop.checkout_overview.click_finish()
         step_number += 1
         with self.step(step_number, "Verify the order is confirmed and the cart is empty"):
-            self.messages.verify(self.shop.checkout_complete.complete_header, "checkout.order_complete")
+            self.messages.expect_message(self.shop.checkout_complete.confirmation_message, "checkout.order_complete")
             expect(self.shop.header.cart_badge).to_be_hidden()
 
     @pytest.mark.regression
@@ -59,7 +59,7 @@ class TestCheckout(LoggedInTest):
             self.start_checkout(case["products"])
         step_number += 1
         with self.step(step_number, "Fill in the customer and continue to the overview"):
-            self.shop.checkout_information.fill_information_and_continue(
+            self.shop.checkout_information.fill_customer_information_and_continue(
                 customer["first_name"], customer["last_name"], customer["postal_code"])
         step_number += 1
         with self.step(step_number, "Verify the overview lists exactly these products"):
@@ -86,11 +86,11 @@ class TestCheckout(LoggedInTest):
             self.start_checkout(["Sauce Labs Onesie"])
         step_number += 1
         with self.step(step_number, f"Fill in the form without {case['missing']} and click Continue"):
-            self.shop.checkout_information.fill_information(
+            self.shop.checkout_information.fill_customer_information(
                 customer["first_name"], customer["last_name"], customer["postal_code"])
         step_number += 1
         with self.step(step_number, f"Verify the error {case['error']!r} and that the overview is not opened"):
-            self.messages.verify(self.shop.checkout_information.error_message, case["error"])
+            self.messages.expect_message(self.shop.checkout_information.error_message, case["error"])
             expect(self.shop.header.page_title).to_have_text("Checkout: Your Information")
 
     @pytest.mark.regression
@@ -111,7 +111,7 @@ class TestCheckout(LoggedInTest):
         step_number = 1
         with self.step(step_number, f"Order {len(case['products'])} products as {customer['first_name']}"):
             self.start_checkout(case["products"])
-            self.shop.checkout_information.fill_information_and_continue(
+            self.shop.checkout_information.fill_customer_information_and_continue(
                 customer["first_name"], customer["last_name"], customer["postal_code"])
             self.shop.checkout_overview.click_finish()
         step_number += 1
@@ -120,19 +120,19 @@ class TestCheckout(LoggedInTest):
             receipt = PdfReceipt(pdf_path)
         step_number += 1
         with self.step(step_number, f"Verify every field of {pdf_path.name} (all failures reported together)"):
-            self.soft.check(re.match(receipt_data["file_name_pattern"], pdf_path.name) is not None,
+            self.soft.check_that(re.match(receipt_data["file_name_pattern"], pdf_path.name) is not None,
                             f"file name {pdf_path.name!r} does not match {receipt_data['file_name_pattern']!r}")
-            self.soft.equal(receipt.page_count, receipt_data["pages"], "page count")
-            self.soft.check(receipt.contains(receipt_data["title"]), f"title {receipt_data['title']!r} not in the PDF")
-            self.soft.check(receipt.order_date.startswith(f"{today:%B} {today.day}, {today.year}"),
+            self.soft.check_equal(receipt.page_count, receipt_data["pages"], "page count")
+            self.soft.check_that(receipt.contains(receipt_data["title"]), f"title {receipt_data['title']!r} not in the PDF")
+            self.soft.check_that(receipt.order_date.startswith(f"{today:%B} {today.day}, {today.year}"),
                             f"order date {receipt.order_date!r} is not today")
-            self.soft.check(receipt.ships_to(expected_name),
+            self.soft.check_that(receipt.ships_to(expected_name),
                             f"ships to {receipt.customer_name!r}, expected {expected_name!r}")
-            self.soft.equal(receipt.postal_code, customer["postal_code"], "postal code")
-            self.soft.equal(receipt.item_count, len(expected_items), "number of product lines")
-            self.soft.equal(receipt.item_prices(case["products"]), expected_items, "products and prices")
-            self.soft.equal(receipt.totals, {"item_total": case["item_total"], "tax": case["tax"],
+            self.soft.check_equal(receipt.postal_code, customer["postal_code"], "postal code")
+            self.soft.check_equal(receipt.item_count, len(expected_items), "number of product lines")
+            self.soft.check_equal(receipt.item_prices(case["products"]), expected_items, "products and prices")
+            self.soft.check_equal(receipt.totals, {"item_total": case["item_total"], "tax": case["tax"],
                                              "total": case["total"]}, "totals")
-            self.soft.check(receipt.contains(self.messages.message("checkout.order_complete")),
+            self.soft.check_that(receipt.contains(self.messages.get_message("checkout.order_complete")),
                             "the thank-you text is not in the PDF")
             self.soft.assert_all()

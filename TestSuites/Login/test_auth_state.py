@@ -39,4 +39,4 @@ class TestAuthState(BaseTest):
         step_number += 1
         with self.step(step_number, "Verify the login form asks for a login"):
             expect(self.shop.login.login_button).to_be_visible()
-            self.messages.verify(self.shop.login.error_message, "login.not_logged_in")
+            self.messages.expect_message(self.shop.login.error_message, "login.not_logged_in")
